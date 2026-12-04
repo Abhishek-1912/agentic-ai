@@ -25,6 +25,17 @@ npm run agent:test-writer -- PricingService --provider mock
 
 Full logs go to `logs/test-writer/` (`.log` to read, `.jsonl` for the full detail).
 
+## Real runs (Groq `openai/gpt-oss-120b`, free tier)
+
+| Target | Result | Model turns | Tokens in / out | What it had to fix by itself | Log |
+|---|---|---|---|---|---|
+| `ProductService` (Spring) | 7 tests green | 9 | 31.7k / 4.3k | compile errors from guessed constructors, then Mockito's unnecessary-stubbing errors | [log](examples/ProductService-groq.log) |
+| `QuoteCalculator` (React) | 6 tests green | 8 | 16.0k / 2.6k | an unused import that failed the type check, and one malformed tool call | [log](examples/QuoteCalculator-groq.log) |
+
+Most of the wall-clock time on the free tier is waiting out rate limits; the agent does that automatically.
+
+What review of those tests showed: the `ProductService` tests skip the successful `create` and `update` paths, and use `lenient()` stubs to get past strict stubbing. Good first drafts that still need a human reviewer.
+
 ## How it works
 
 ```
