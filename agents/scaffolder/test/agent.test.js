@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAI } from '../../shared/ai.js';
 import { formatPlan, parseAnswer } from '../src/approval.js';
+import { buildFiles } from '../src/builder.js';
+import { createWorkspace } from '../src/workspace.js';
 import { makePlan } from '../src/planner.js';
 import { call, entry, fakeProject, JAVA, MIG, planOf } from './helpers.js';
 
@@ -59,4 +61,47 @@ test('formatsAPlanForReview', () => {
   const text = formatPlan(good);
   assert.match(text, /do it/);
   assert.match(text, /create\s+backend\/src\/main\/java\/com\/acme\/Category\.java/);
+});
+
+const CATEGORY = `${JAVA}/Category.java`;
+const SERVICE = `${JAVA}/CategoryService.java`;
+const two = planOf(entry(CATEGORY), entry(SERVICE, 'create', [CATEGORY]));
+const writing = (content) => call('write_file', { content });
+function build(plan, ...turns) {
+  const project = fakeProject();
+  const workspace = createWorkspace(project, plan);
+  const ai = fakeAI(...turns);
+  return { project, workspace, ai, run: () => buildFiles({ ai, project, ticket: 'add categories', plan, workspace, log }) };
+}
+
+test('writesEveryPlannedFileInOrder', async () => {
+  const s = build(two, writing('class Category {}'), writing('class CategoryService {}'));
+  await s.run();
+  assert.deepEqual(s.workspace.changed(), [CATEGORY, SERVICE]);
+  assert.deepEqual(s.workspace.missing(), []);
+});
+
+test('laterFilesSeeEarlierOnes', async () => {
+  const s = build(two, writing('class Category { int marker; }'), writing('class CategoryService {}'));
+  await s.run();
+  assert.match(s.ai.requests[1].messages[0].content, /int marker/);
+  assert.equal(s.ai.requests[1].messages.length, 1);
+});
+
+test('editsShowTheCurrentContent', async () => {
+  const s = build(planOf(entry(`${JAVA}/Widget.java`, 'edit')), writing('class Widget {}'));
+  await s.run();
+  assert.match(s.ai.requests[0].messages[0].content, /Widget\(String n\)/);
+});
+
+test('retriesWithTheRejectionReason', async () => {
+  const s = build(planOf(entry(CATEGORY)), writing('class A { Object p = new ProcessBuilder(); }'), writing('class Category {}'));
+  await s.run();
+  assert.match(s.ai.requests[1].messages.at(-1).content, /may not run processes/);
+});
+
+test('failsAfterThreeBadAttempts', async () => {
+  const s = build(planOf(entry(CATEGORY)), { text: 'I would write a class.' });
+  await assert.rejects(s.run(), /Category\.java/);
+  assert.equal(s.ai.requests.length, 3);
 });
