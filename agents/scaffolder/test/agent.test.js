@@ -6,6 +6,11 @@ import { buildFiles } from '../src/builder.js';
 import { createWorkspace } from '../src/workspace.js';
 import { fixErrors } from '../src/fixer.js';
 import { verify } from '../src/verify.js';
+import { EventEmitter } from 'node:events';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { createMockModel, MOCK_FILE } from '../src/mock.js';
+import { runScaffold } from '../src/run.js';
 import { makePlan } from '../src/planner.js';
 import { call, entry, fakeProject, JAVA, MIG, planOf } from './helpers.js';
 
@@ -187,4 +192,118 @@ test('requestedFileStillObeysPlanRules', async () => {
   assert.equal(asked, 0);
   assert.equal(result.passed, false);
   assert.match(result.reason, /x/);
+});
+
+const pass = { passed: true, summary: 'ok' };
+const widgetPlan = planOf(entry(WIDGET, 'edit'), entry(CATEGORY));
+const turnsForRun = [call('submit_plan', widgetPlan), writing('class Widget { int changed; }'), writing('class Category {}')];
+
+function scaffold({ turns = turnsForRun, checks = [pass, pass], answers = ['y'], ...extra } = {}) {
+  const project = fakeProject();
+  const widget = () => readFileSync(path.join(project, WIDGET), 'utf8');
+  const original = widget();
+  const ai = fakeAI(...turns);
+  const asked = [];
+  const run = () => runScaffold({
+    ai, project, ticket: 't', log, requireClean: () => {}, signals: new EventEmitter(),
+    ask: async (q) => (asked.push(q), answers.shift()),
+    check: async () => checks.shift() ?? failure,
+    ...extra,
+  });
+  return { project, ai, asked, run, untouched: () => widget() === original && !existsSync(path.join(project, CATEGORY)) };
+}
+
+test('passingRunKeepsTheChanges', async () => {
+  const s = scaffold();
+  const result = await s.run();
+  assert.equal(result.status, 'passed');
+  assert.deepEqual(result.changed, [WIDGET, CATEGORY]);
+  assert.equal(s.untouched(), false);
+});
+
+test('rejectedPlanWritesNothing', async () => {
+  const s = scaffold({ answers: ['n'] });
+  assert.equal((await s.run()).status, 'rejected');
+  assert.ok(s.untouched());
+  assert.equal(s.ai.requests.length, 1);
+});
+
+test('noTerminalMeansNo', async () => {
+  const s = scaffold({ answers: [] });
+  assert.equal((await s.run()).status, 'rejected');
+  assert.ok(s.untouched());
+});
+
+test('changeRequestsGoBackToThePlanner', async () => {
+  const s = scaffold({ turns: [call('submit_plan', widgetPlan), ...turnsForRun], answers: ['smaller please', 'y'] });
+  assert.equal((await s.run()).status, 'passed');
+  assert.match(s.ai.requests[1].messages[0].content, /smaller please/);
+});
+
+test('failedRunRestoresTheProject', async () => {
+  const s = scaffold({ turns: [...turnsForRun, call('give_up', { reason: 'stuck' })], checks: [pass, failure] });
+  const result = await s.run();
+  assert.equal(result.status, 'failed');
+  assert.match(result.detail, /stuck/);
+  assert.ok(s.untouched());
+  assert.ok(result.rejectedAttempt[CATEGORY]);
+});
+
+test('anErrorMidBuildRestoresTheProject', async () => {
+  const s = scaffold({ turns: [turnsForRun[0], turnsForRun[1], new Error('API down')], checks: [pass] });
+  const result = await s.run();
+  assert.equal(result.status, 'failed');
+  assert.match(result.detail, /API down/);
+  assert.ok(s.untouched());
+});
+
+test('interruptRestoresTheProject', async () => {
+  const signals = new EventEmitter();
+  const exits = [];
+  let s;
+  let restoredAtExit;
+  const checks = [pass];
+  s = scaffold({
+    signals,
+    exit: (code) => { exits.push(code); restoredAtExit = s.untouched(); },
+    check: async () => { if (checks.shift()) return pass; signals.emit('SIGINT'); return pass; },
+  });
+  await s.run();
+  assert.deepEqual(exits, [130]);
+  assert.equal(restoredAtExit, true);
+  assert.equal(signals.listenerCount('SIGINT'), 0);
+});
+
+test('brokenBaselineStopsBeforePlanning', async () => {
+  const s = scaffold({ checks: [failure] });
+  const result = await s.run();
+  assert.equal(result.status, 'failed');
+  assert.match(result.detail, /before/);
+  assert.equal(s.ai.requests.length, 0);
+});
+
+test('planOnlyWritesNothing', async () => {
+  const saved = [];
+  const s = scaffold({ planOnly: true, onPlan: (plan) => saved.push(plan) });
+  assert.equal((await s.run()).status, 'planned');
+  assert.ok(s.untouched());
+  assert.equal(s.asked.length, 0);
+  assert.deepEqual(saved, [widgetPlan]);
+});
+
+test('savedPlanIsCheckedAndStillNeedsApproval', async () => {
+  const bad = scaffold({ plan: planOf(entry('backend/pom.xml', 'edit')) });
+  assert.equal((await bad.run()).status, 'failed');
+  const good = scaffold({ plan: widgetPlan, turns: turnsForRun.slice(1) });
+  assert.equal((await good.run()).status, 'passed');
+  assert.equal(good.asked.length, 1);
+});
+
+test('mockModelDrivesAWholeRunWithOneFix', async () => {
+  const s = scaffold({ turns: [{}] });
+  const ai = createAI({ provider: 'mock', mockModel: createMockModel() });
+  const checks = [pass, failure, pass];
+  const result = await runScaffold({ ai, project: s.project, ticket: 'demo', log, requireClean: () => {}, signals: new EventEmitter(), ask: async () => 'y', check: async () => checks.shift() });
+  assert.equal(result.status, 'passed');
+  assert.deepEqual(result.changed, [MOCK_FILE]);
 });
