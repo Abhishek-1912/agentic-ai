@@ -4,6 +4,8 @@ import { createAI } from '../../shared/ai.js';
 import { formatPlan, parseAnswer } from '../src/approval.js';
 import { buildFiles } from '../src/builder.js';
 import { createWorkspace } from '../src/workspace.js';
+import { fixErrors } from '../src/fixer.js';
+import { verify } from '../src/verify.js';
 import { makePlan } from '../src/planner.js';
 import { call, entry, fakeProject, JAVA, MIG, planOf } from './helpers.js';
 
@@ -104,4 +106,85 @@ test('failsAfterThreeBadAttempts', async () => {
   const s = build(planOf(entry(CATEGORY)), { text: 'I would write a class.' });
   await assert.rejects(s.run(), /Category\.java/);
   assert.equal(s.ai.requests.length, 3);
+});
+
+const WIDGET = `${JAVA}/Widget.java`;
+const failure = { passed: false, stage: 'backend tests', summary: 'cannot find symbol' };
+const writeAt = (p, content = 'class X {}') => call('write_file', { path: p, content });
+const checks = call('run_checks');
+
+function fixing(turns, results, extra = {}) {
+  const project = fakeProject();
+  const plan = planOf(entry(WIDGET, 'edit'));
+  const workspace = createWorkspace(project, plan);
+  const ai = fakeAI(...turns);
+  const seen = [];
+  const run = () => fixErrors({
+    ai, project, ticket: 't', plan, workspace, failure,
+    check: async () => results.shift() ?? failure,
+    approveFile: async () => true,
+    log: (type, data) => type === 'tool' && seen.push(data.result),
+    ...extra,
+  });
+  return { project, workspace, ai, seen, run };
+}
+
+test('verifyStopsAtTheFirstFailingStage', async () => {
+  const ran = [];
+  const outputs = [{ exitCode: 0, output: '' }, { exitCode: 1, output: ' Failed Tests 1\nboom' }];
+  const result = await verify({ project: '/p', execute: async (c) => (ran.push(c), outputs[ran.length - 1]) });
+  assert.equal(result.passed, false);
+  assert.equal(result.stage, 'frontend tests');
+  assert.match(result.summary, /boom/);
+  assert.equal(ran.length, 2);
+  assert.deepEqual(ran[0].args, ['-B', '-ntp', 'test']);
+});
+
+test('verifyRunsAllFourCommands', async () => {
+  const ran = [];
+  const result = await verify({ project: '/p', execute: async (c) => (ran.push(c), { exitCode: 0, output: '' }) });
+  assert.equal(result.passed, true);
+  assert.equal(ran.length, 4);
+});
+
+test('fixerLoopsUntilChecksPass', async () => {
+  const s = fixing([writeAt(WIDGET), checks, writeAt(WIDGET, 'class Y {}'), checks], [failure, { passed: true, summary: 'ok' }]);
+  const result = await s.run();
+  assert.equal(result.passed, true);
+  assert.equal(result.turns, 4);
+  assert.match(s.ai.requests[0].messages[0].content, /cannot find symbol/);
+});
+
+test('fixerChecksUncheckedWritesAtTheEnd', async () => {
+  const s = fixing([writeAt(WIDGET)], [{ passed: true, summary: 'ok' }], { maxTurns: 1 });
+  assert.equal((await s.run()).passed, true);
+});
+
+test('fixerStopsAtTwelveTurns', async () => {
+  const s = fixing([checks], []);
+  const result = await s.run();
+  assert.equal(result.passed, false);
+  assert.equal(s.ai.requests.length, 12);
+});
+
+test('requestedFileNeedsApproval', async () => {
+  const OTHER = `${JAVA}/Other.java`;
+  const ask = call('request_file', { path: OTHER, action: 'create', reason: 'needed' });
+  const giveUp = call('give_up', { reason: 'x' });
+  const refused = fixing([ask, writeAt(OTHER), giveUp], [], { approveFile: async () => false });
+  await refused.run();
+  assert.match(refused.seen[0], /refused/);
+  assert.match(refused.seen[1], /not in the approved plan/);
+  const allowed = fixing([ask, writeAt(OTHER), giveUp], []);
+  await allowed.run();
+  assert.deepEqual(allowed.workspace.changed(), [OTHER]);
+});
+
+test('requestedFileStillObeysPlanRules', async () => {
+  let asked = 0;
+  const s = fixing([call('request_file', { path: 'backend/pom.xml', action: 'edit', reason: 'dep' }), call('give_up', { reason: 'x' })], [], { approveFile: async () => (asked++, true) });
+  const result = await s.run();
+  assert.equal(asked, 0);
+  assert.equal(result.passed, false);
+  assert.match(result.reason, /x/);
 });
