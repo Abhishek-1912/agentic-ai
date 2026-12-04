@@ -37,6 +37,19 @@ Plan rules:
 - Every new file should have at least one "reads" entry: the most similar existing file.
 - "reads" lists up to 3 files the writer must see: a similar file to copy the style from, and files it depends on (including ones planned earlier).`;
 
+const tidy = ({ summary = '(no summary given)', files }) => ({ summary, files: files.map(({ path: p, action, purpose = '', reads = [] }) => ({ path: p, action, purpose, reads })) });
+
+/** Some models answer with the plan as text instead of calling submit_plan. */
+function planInText(reply) {
+  const json = reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1);
+  try {
+    const found = JSON.parse(json);
+    return Array.isArray(found.files) ? { summary: '(no summary given)', ...found } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function makePlan({ ai, project, ticket, previous, feedback, log, maxTurns = 10, usage }) {
   const reading = readTools(project);
   const files = ['backend/src', 'frontend/src'].flatMap((dir) => walk(path.join(project, dir))).map((f) => posix(path.relative(project, f))).sort();
@@ -55,30 +68,40 @@ export async function makePlan({ ai, project, ticket, previous, feedback, log, m
   let filesRead = 0;
   let toldAboutCallers = false;
 
+  /** Problems that send a plan back; an empty list means accept it. */
+  function review(candidate) {
+    const problems = validatePlan(project, candidate);
+    if (problems.length === 0 && filesRead === 0 && candidate.files.some((f) => f.action === 'edit')) {
+      problems.push('You plan to edit files but have not read any. Read them (and similar ones) with read_file first.');
+    }
+    if (problems.length === 0 && !toldAboutCallers) {
+      const callers = unlistedCallers(project, candidate);
+      toldAboutCallers = callers.length > 0;
+      problems.push(...callers.map((c) => `${c.file} constructs ${c.uses}. Add it to the plan if the constructor changes; otherwise submit the same plan again.`));
+    }
+    return problems;
+  }
+  const rejection = (problems) => `The plan breaks these rules. Fix and submit again:\n- ${problems.join('\n- ')}`;
+
   for (let i = 1; i <= maxTurns; i++) {
     log('step', { text: `planning, turn ${i}/${maxTurns}` });
     const response = await turn({ system: SYSTEM, messages, tools });
     if (!response) continue;
-    if (response.toolCalls.length === 0) messages.push({ role: 'user', content: 'Call a tool. When ready, call submit_plan.' });
+    if (response.toolCalls.length === 0) {
+      const written = planInText(response.text);
+      const problems = written ? review(written) : [];
+      if (written && problems.length === 0) return tidy(written);
+      messages.push({ role: 'user', content: written ? rejection(problems) : 'Call a tool. When ready, call submit_plan.' });
+    }
 
     for (const call of response.toolCalls) {
       let result;
       try {
         if (call.argsError) result = { content: call.argsError, isError: true };
         else if (call.name === 'submit_plan') {
-          const problems = validatePlan(project, call.args);
-          if (problems.length === 0 && filesRead === 0 && call.args.files.some((f) => f.action === 'edit')) {
-            problems.push('You plan to edit files but have not read any. Read them (and similar ones) with read_file first.');
-          }
-          if (problems.length === 0 && !toldAboutCallers) {
-            const callers = unlistedCallers(project, call.args);
-            toldAboutCallers = callers.length > 0;
-            problems.push(...callers.map((c) => `${c.file} constructs ${c.uses}. Add it to the plan if the constructor changes; otherwise submit the same plan again.`));
-          }
-          if (problems.length === 0) {
-            return { summary: call.args.summary, files: call.args.files.map(({ path: p, action, purpose = '', reads = [] }) => ({ path: p, action, purpose, reads })) };
-          }
-          result = { content: `The plan breaks these rules. Fix and submit again:\n- ${problems.join('\n- ')}`, isError: true };
+          const problems = review(call.args);
+          if (problems.length === 0) return tidy(call.args);
+          result = { content: rejection(problems), isError: true };
         } else if (call.name === 'read_file' || call.name === 'list_files') {
           result = reading[call.name](call.args);
           if (call.name === 'read_file' && !result.isError) filesRead++;

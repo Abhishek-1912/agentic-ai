@@ -68,3 +68,8 @@ test('anthropic: groups tool results and replays raw content', async () => {
 test('a missing key gives a helpful error', () => {
   assert.throws(() => createAI({ provider: 'groq', env: {} }), /Missing GROQ_API_KEY/);
 });
+
+test('provider error messages do not repeat account ids', async () => {
+  const { client } = ai('groq', [response(401, { error: 'bad key in organization `org_01abcXYZ`' })]);
+  await assert.rejects(client.chat({ system: '', messages: history, tools }), (e) => !e.message.includes('org_01abcXYZ'));
+});

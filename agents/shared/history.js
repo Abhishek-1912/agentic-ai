@@ -12,9 +12,14 @@ export function compact(messages, maxTokens) {
   const lastWrite = copy.findLastIndex((m) => m.toolCalls?.some((c) => c.name === 'write_file'));
   const lastTurn = copy.findLastIndex((m) => m.role === 'assistant');
 
+  const lastPlan = copy.findLastIndex((m) => m.toolCalls?.some((c) => c.name === 'submit_plan'));
+
   const shrinkers = [
     // 1. Old versions of written files: only the newest one matters.
     (m, i) => i !== lastWrite && m.toolCalls?.forEach((c) => c.name === 'write_file' && (c.args.content = ELIDED)),
+    // Old free-text replies and rejected plans.
+    (m, i) => i < lastTurn && m.role === 'assistant' && m.content?.length > ELIDED.length && (m.content = ELIDED),
+    (m, i) => i !== lastPlan && m.toolCalls?.forEach((c) => c.name === 'submit_plan' && (c.args = { summary: ELIDED, files: [] })),
     // 2. Old test output, then old file reads. Results of the current turn are kept.
     (m, i) => i < lastTurn && m.role === 'tool' && OUTPUT_TOOLS.includes(m.name) && (m.content = ELIDED),
     (m, i) => i < lastTurn && m.role === 'tool' && m.content.length > ELIDED.length && (m.content = ELIDED),
@@ -28,7 +33,7 @@ export function compact(messages, maxTokens) {
   }
   // 3. Still too big: the newest results themselves are too long. Keep the start of each.
   for (let keep = 4000; keep >= 500; keep = Math.floor(keep / 2)) {
-    for (const m of copy) if (m.role === 'tool' && m.content.length > keep) m.content = `${m.content.slice(0, keep)}\n…(shortened to fit)`;
+    for (const m of copy) if ((m.role === 'tool' || m.role === 'assistant') && m.content?.length > keep) m.content = `${m.content.slice(0, keep)}\n…(shortened to fit)`;
     if (estimateTokens(copy) <= maxTokens) return copy;
   }
   return copy;

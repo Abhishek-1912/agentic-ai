@@ -7,14 +7,17 @@ export function createChat(ai, log, usage = { input: 0, output: 0 }) {
   /** Returns the reply (already appended to `messages`), or null if the turn should simply be retried. */
   return async function turn({ system, messages, tools }) {
     let response;
-    const sent = compact(messages, budget);
+    // The instructions and tool descriptions use part of the budget too.
+    const overhead = estimateTokens([system, tools]);
+    const room = (total) => Math.max(total - overhead, 500);
+    const sent = compact(messages, room(budget));
     try {
       response = await ai.chat({ system, messages: sent, tools });
     } catch (error) {
       if (error instanceof ContextTooLargeError && budget !== Infinity) {
-        const smaller = Math.floor(Math.min(budget, estimateTokens(sent)) * 0.7);
+        const smaller = Math.floor(Math.min(budget, estimateTokens(sent) + overhead) * 0.7);
         // Only retry if compacting would actually send something smaller.
-        if (estimateTokens(compact(messages, smaller)) < estimateTokens(sent)) {
+        if (estimateTokens(compact(messages, room(smaller))) < estimateTokens(sent)) {
           budget = smaller;
           log('note', { text: `Request too large; compacting history to ~${budget} tokens.` });
           return null;
