@@ -1,0 +1,80 @@
+// Step 1: the model looks around (read-only) and proposes which files to create or edit.
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { posix, walk } from '../../shared/paths.js';
+import { readTools, schema, text } from '../../shared/read-tools.js';
+import { createChat, toolResult } from './chat.js';
+import { MAX_FILES, validatePlan } from './plan-rules.js';
+
+const SUBMIT = {
+  name: 'submit_plan',
+  description: 'Submit the finished plan. Files are built in the order given.',
+  parameters: schema(
+    {
+      summary: text('One or two sentences'),
+      files: {
+        type: 'array',
+        items: schema(
+          { path: text('Relative file path'), action: { type: 'string', enum: ['create', 'edit'] }, purpose: text('What this file does for the ticket'), reads: { type: 'array', items: { type: 'string' }, description: 'Up to 3 files to see while writing this one' } },
+          ['path', 'action', 'purpose'],
+        ),
+      },
+    },
+    ['summary', 'files'],
+  ),
+};
+
+const SYSTEM = `You plan how to implement a ticket in a Spring Boot (backend/) + React TypeScript (frontend/) project. You do not write code yet.
+Read only the few files you need to learn the patterns (about 6), then call submit_plan.
+Plan rules:
+- At most ${MAX_FILES} files, in build order: migration, entity, repository, DTOs, service, controller, then frontend types, API client, components.
+- Only under backend/src/main/java, backend/src/main/resources/db/migration, backend/src/test/java, frontend/src.
+- Never edit an existing migration; create the next V<number>__<name>.sql.
+- No new libraries and no changes to pom.xml, package.json or config.
+- If you change a constructor, record or method signature, list EVERY file that calls it, including tests.
+- "reads" lists up to 3 files the writer must see: a similar file to copy the style from, and files it depends on (including ones planned earlier).`;
+
+export async function makePlan({ ai, project, ticket, previous, feedback, log, maxTurns = 10, usage }) {
+  const reading = readTools(project);
+  const files = ['backend/src', 'frontend/src'].flatMap((dir) => walk(path.join(project, dir))).map((f) => posix(path.relative(project, f))).sort();
+  const rules = path.join(project, 'test-rules.md');
+  const task = [
+    `Ticket:\n${ticket}`,
+    `Project files:\n${files.join('\n')}`,
+    existsSync(rules) && `Team testing rules:\n${readFileSync(rules, 'utf8')}`,
+    previous && `Your previous plan:\n${JSON.stringify(previous)}`,
+    feedback && `The user wants this changed:\n${feedback}`,
+  ].filter(Boolean).join('\n\n');
+
+  const messages = [{ role: 'user', content: task }];
+  const turn = createChat(ai, log, usage);
+  const tools = [...reading.definitions, SUBMIT];
+
+  for (let i = 1; i <= maxTurns; i++) {
+    log('step', { text: `planning, turn ${i}/${maxTurns}` });
+    const response = await turn({ system: SYSTEM, messages, tools });
+    if (!response) continue;
+    if (response.toolCalls.length === 0) messages.push({ role: 'user', content: 'Call a tool. When ready, call submit_plan.' });
+
+    for (const call of response.toolCalls) {
+      let result;
+      try {
+        if (call.argsError) result = { content: call.argsError, isError: true };
+        else if (call.name === 'submit_plan') {
+          const problems = validatePlan(project, call.args);
+          if (problems.length === 0) {
+            return { summary: call.args.summary, files: call.args.files.map(({ path: p, action, purpose = '', reads = [] }) => ({ path: p, action, purpose, reads })) };
+          }
+          result = { content: `The plan breaks these rules. Fix and submit again:\n- ${problems.join('\n- ')}`, isError: true };
+        } else if (call.name === 'read_file' || call.name === 'list_files') result = reading[call.name](call.args);
+        else result = { content: `Unknown tool "${call.name}".`, isError: true };
+      } catch (error) {
+        result = { content: error.message, isError: true };
+      }
+      log('tool', { name: call.name, args: call.args, result: result.content, isError: !!result.isError });
+      messages.push(toolResult(call, result));
+    }
+    if (i >= maxTurns - 2) messages.push({ role: 'user', content: 'Time is nearly up: call submit_plan now.' });
+  }
+  throw new Error(`No valid plan after ${maxTurns} turns.`);
+}
