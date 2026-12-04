@@ -72,7 +72,7 @@ ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. 
 | `agents/scaffolder/src/` | `cli.js`, `planner.js`, `plan-rules.js`, `builder.js`, `fixer.js`, `workspace.js` (backup and restore), `mock.js` |
 | `agents/scaffolder/test/` | unit tests with a fake model and temporary project |
 
-Command: `npm run agent:scaffold -- "Add product categories..."`, with `--plan-only` to stop after the plan.
+Command: `npm run agent:scaffold -- "Add product categories..."`. `--plan-only` stops after the plan and saves it; `--plan <file>` builds a saved plan, after showing it for approval again.
 
 ## For the example ticket, done means
 
