@@ -67,3 +67,9 @@ test('recognisesTestFiles', () => {
   assert.ok(isTestFile('frontend/src/__tests__/a.tsx'));
   assert.ok(!isTestFile('frontend/src/App.tsx'));
 });
+
+test('rejectsNewTestFilesButAllowsEditingExistingOnes', () => {
+  assert.match(problems(entry('backend/src/test/java/com/acme/NewTest.java')), /new test/i);
+  assert.match(problems(entry('frontend/src/__tests__/New.test.tsx')), /new test/i);
+  assert.equal(problems(entry('backend/src/test/java/com/acme/WidgetTest.java', 'edit')), '');
+});

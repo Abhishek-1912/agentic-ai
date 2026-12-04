@@ -58,6 +58,8 @@ export function validateEntry(project, entry, earlier = new Set()) {
   else if (entry.action === 'create' && existsSync(path.join(project, file))) say('already exists; use edit.');
   else if (entry.action === 'edit' && !existsExactly(project, file)) say('does not exist; use create.');
 
+  if (entry.action === 'create' && isTestFile(file)) say('do not create new test files; the test writer agent does that.');
+
   if (isMigration(file) !== file.endsWith('.sql')) say(`SQL files are only allowed as migrations in ${MIGRATIONS}.`);
   else if (isMigration(file)) {
     if (entry.action === 'edit') say('existing migration files are read-only; create a new migration.');

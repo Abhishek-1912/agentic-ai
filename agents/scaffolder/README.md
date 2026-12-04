@@ -45,6 +45,7 @@ ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. 
 - Writes only files in the approved plan, only under `backend/src/main/java`, the migration folder, `backend/src/test/java` and `frontend/src`. At most 20.
 - Existing migrations are read-only; new ones take the next version number.
 - No changes to `pom.xml`, `package.json` or build config, and nothing is deleted.
+- No new test files (that is agent #1's job); existing tests can be edited if the plan lists them.
 - An existing test file cannot end up with fewer tests or assertions, or with skipped tests.
 - Blocks code that runs processes, touches files, reads environment variables or opens connections, including H2's SQL equivalents.
 - Needing another file during the fix loop means asking you.

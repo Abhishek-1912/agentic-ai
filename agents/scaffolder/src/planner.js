@@ -32,6 +32,8 @@ Plan rules:
 - Only under backend/src/main/java, backend/src/main/resources/db/migration, backend/src/test/java, frontend/src.
 - Never edit an existing migration; create the next V<number>__<name>.sql.
 - No new libraries and no changes to pom.xml, package.json or config.
+- Do not create new test files. Only edit existing tests that would stop compiling.
+- Everything the ticket promises must be reachable through the API, including setting any new field.
 - If you change a constructor, record or method signature, list EVERY file that calls it, including tests.
 - Before submitting, read at least a controller, a service, a DTO, a migration and the frontend API client, so the plan follows them (for example their URL prefix).
 - Every new file should have at least one "reads" entry: the most similar existing file.
