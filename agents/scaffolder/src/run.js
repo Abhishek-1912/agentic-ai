@@ -7,6 +7,8 @@ import { makePlan } from './planner.js';
 import { createWorkspace, requireCleanGit } from './workspace.js';
 
 const MAX_REVISIONS = 5;
+// Ctrl+C, `kill`, and closing the terminal, with their usual exit codes.
+const STOP_SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
 
 export async function runScaffold({ ai, project, ticket, plan, planOnly = false, ask, check, log, onPlan = () => {}, requireClean = requireCleanGit, signals = process, exit = process.exit }) {
   const usage = { input: 0, output: 0 };
@@ -43,12 +45,15 @@ export async function runScaffold({ ai, project, ticket, plan, planOnly = false,
     }
 
     workspace = createWorkspace(project, plan);
-    const interrupt = () => {
-      workspace.restore();
-      log('note', { text: 'Interrupted: the project was restored.' });
-      exit(130);
-    };
-    signals.once('SIGINT', interrupt);
+    const handlers = Object.entries(STOP_SIGNALS).map(([signal, code]) => [
+      signal,
+      () => {
+        workspace.restore(); // first, because the terminal may already be gone
+        log('note', { text: 'Interrupted: the project was restored.' });
+        exit(code);
+      },
+    ]);
+    for (const [signal, handler] of handlers) signals.once(signal, handler);
     try {
       await buildFiles({ ai, project, ticket, plan, workspace, log, usage });
 
@@ -71,7 +76,7 @@ export async function runScaffold({ ai, project, ticket, plan, planOnly = false,
       workspace.restore();
       return finish('failed', `${result.summary}\nThe project was restored.`, { rejectedAttempt: attempt });
     } finally {
-      signals.removeListener('SIGINT', interrupt);
+      for (const [signal, handler] of handlers) signals.removeListener(signal, handler);
     }
   } catch (error) {
     const attempt = workspace?.attempt();

@@ -1,19 +1,24 @@
 // One model turn, with the recoverable problems handled the same way everywhere.
 import { BadModelOutputError, ContextTooLargeError } from '../../shared/ai.js';
-import { compact } from '../../shared/history.js';
+import { compact, estimateTokens } from '../../shared/history.js';
 
 export function createChat(ai, log, usage = { input: 0, output: 0 }) {
   let budget = ai.maxInputTokens;
   /** Returns the reply (already appended to `messages`), or null if the turn should simply be retried. */
   return async function turn({ system, messages, tools }) {
     let response;
+    const sent = compact(messages, budget);
     try {
-      response = await ai.chat({ system, messages: compact(messages, budget), tools });
+      response = await ai.chat({ system, messages: sent, tools });
     } catch (error) {
-      if (error instanceof ContextTooLargeError && budget > 1500 && budget !== Infinity) {
-        budget = Math.floor(budget * 0.7);
-        log('note', { text: `Request too large; compacting history to ~${budget} tokens.` });
-        return null;
+      if (error instanceof ContextTooLargeError && budget !== Infinity) {
+        const smaller = Math.floor(Math.min(budget, estimateTokens(sent)) * 0.7);
+        // Only retry if compacting would actually send something smaller.
+        if (estimateTokens(compact(messages, smaller)) < estimateTokens(sent)) {
+          budget = smaller;
+          log('note', { text: `Request too large; compacting history to ~${budget} tokens.` });
+          return null;
+        }
       }
       if (error instanceof BadModelOutputError) {
         log('note', { text: error.message });

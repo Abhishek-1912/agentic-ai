@@ -26,5 +26,10 @@ export function compact(messages, maxTokens) {
       if (estimateTokens(copy) <= maxTokens) return copy;
     }
   }
+  // 3. Still too big: the newest results themselves are too long. Keep the start of each.
+  for (let keep = 4000; keep >= 500; keep = Math.floor(keep / 2)) {
+    for (const m of copy) if (m.role === 'tool' && m.content.length > keep) m.content = `${m.content.slice(0, keep)}\n…(shortened to fit)`;
+    if (estimateTokens(copy) <= maxTokens) return copy;
+  }
   return copy;
 }

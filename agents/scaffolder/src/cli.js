@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { createAI } from '../../shared/ai.js';
 import { createLogger } from '../../shared/log.js';
 import { format } from './format.js';
+import { interruptFromPrompt } from './approval.js';
 import { createMockModel } from './mock.js';
 import { runScaffold } from './run.js';
 import { verify } from './verify.js';
@@ -26,7 +27,7 @@ async function ask(question) {
   }
   const lines = createInterface({ input: process.stdin, output: process.stdout });
   // Ctrl+C while a question is open must reach the same handler as everywhere else.
-  lines.on('SIGINT', () => process.emit('SIGINT'));
+  lines.on('SIGINT', () => interruptFromPrompt());
   try {
     return await lines.question(`\n${question}`);
   } finally {

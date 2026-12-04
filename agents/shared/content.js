@@ -5,12 +5,13 @@
 const FORBIDDEN = {
   java: [/Runtime\s*\.\s*getRuntime/, /ProcessBuilder/, /System\s*\.\s*(getenv|exit)/, /java\.nio\.file/, /java\.io\.File/, /java\.net\./],
   react: [/child_process/, /process\s*\.\s*(env|exit|binding)/, /from\s+['"](node:|fs['"/])/, /\brequire\s*\(/, /\beval\s*\(/, /new\s+Function\s*\(/, /import\s*\(\s*['"](node:|fs)/],
-  // H2 can run Java and read or write files from SQL.
-  sql: [/CREATE\s+(OR\s+REPLACE\s+)?(FORCE\s+)?(ALIAS|TRIGGER|AGGREGATE)|RUNSCRIPT|SCRIPT\s+TO|FILE_READ|FILE_WRITE|CSVWRITE|CSVREAD|LINK_SCHEMA|LINKED\s+TABLE/i],
+  // H2 can run Java and read or write files from SQL. Match single words anywhere (comments and strings
+  // included), because SQL lets comments stand between keywords. IMMEDIATE blocks statements built from strings.
+  sql: [/\b(ALIAS|TRIGGER|AGGREGATE|RUNSCRIPT|SCRIPT|BACKUP|LINKED|LINK_SCHEMA|IMMEDIATE)\b|\bFILE_\w+|\bCSV(READ|WRITE)\b|\$\$/i],
 };
 
 const SKIPPED = {
-  java: /@Disabled|assumeTrue|assumeFalse|Assumptions\./,
+  java: /@Disabled|@Enabled\w+|assumeTrue|assumeFalse|Assumptions\./,
   react: /\b(it|test|describe)\s*\.\s*(skip|only|todo|skipIf|runIf)\b|\bx(it|describe)\s*\(/,
 };
 
@@ -28,7 +29,8 @@ const ASSERTIONS = {
 const uncommented = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const count = (patterns, kind, text) => uncommented(text).match(patterns[kind])?.length ?? 0;
 
-export const forbiddenPattern = (kind, text) => FORBIDDEN[kind]?.find((pattern) => pattern.test(text));
+export const forbiddenPatterns = (kind, text) => FORBIDDEN[kind]?.filter((pattern) => pattern.test(text)) ?? [];
+export const forbiddenPattern = (kind, text) => forbiddenPatterns(kind, text)[0];
 export const skipsTests = (kind, text) => !!SKIPPED[kind]?.test(uncommented(text));
 export const countTests = (kind, text) => count(TESTS, kind, text);
 export const countAssertions = (kind, text) => count(ASSERTIONS, kind, text);

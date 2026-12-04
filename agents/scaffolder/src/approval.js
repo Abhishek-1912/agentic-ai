@@ -11,3 +11,9 @@ export function parseAnswer(text) {
   if (/^(n|no)?$/i.test(answer)) return { decision: 'no' };
   return { decision: 'revise', feedback: answer };
 }
+
+/** Ctrl+C typed while a question is open: restore if a run is writing, otherwise just stop. */
+export function interruptFromPrompt(signals = process, exit = process.exit) {
+  if (signals.listenerCount('SIGINT') > 0) signals.emit('SIGINT');
+  else exit(130);
+}

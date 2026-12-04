@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { countAssertions, countTests, forbiddenPattern, skipsTests } from '../../shared/content.js';
+import { countAssertions, countTests, forbiddenPatterns, skipsTests } from '../../shared/content.js';
 import { resolveInside } from '../../shared/paths.js';
 import { isTestFile, MAX_FILES, validateExtraEntry } from './plan-rules.js';
 
@@ -18,14 +18,22 @@ export function requireCleanGit(project) {
 
 const KINDS = { '.java': 'java', '.ts': 'react', '.tsx': 'react', '.sql': 'sql' };
 
-const stripFences = (text) => text.replace(/^\s*```[\w-]*\n([\s\S]*?)\n?```\s*$/, '$1');
+/** Unwraps a reply that is one fenced block, optionally after a short "Here is the file:" line. */
+function stripFences(text) {
+  const lines = text.replace(/\r\n/g, '\n').trim().split('\n');
+  const fences = lines.flatMap((line, i) => (line.startsWith('```') ? [i] : []));
+  if (fences.length !== 2 || fences[1] !== lines.length - 1 || !/^```[ \t]*[\w+-]*[ \t]*$/.test(lines[fences[0]])) return text;
+  const before = lines.slice(0, fences[0]).filter((line) => line.trim());
+  if (before.length > 1 || (before.length === 1 && !before[0].trim().endsWith(':'))) return text;
+  return lines.slice(fences[0] + 1, fences[1]).join('\n');
+}
 
 function checkContent(file, content, original) {
   const kind = KINDS[path.posix.extname(file)];
   if (!kind) return [];
   const problems = [];
-  const hit = forbiddenPattern(kind, content);
-  if (hit && !hit.test(original ?? '')) {
+  const hit = forbiddenPatterns(kind, content).find((pattern) => !pattern.test(original ?? ''));
+  if (hit) {
     problems.push(`Code may not run processes, touch files, read environment variables or open network connections (matched ${hit.source}).`);
   }
   if (isTestFile(file)) {
@@ -67,6 +75,8 @@ export function createWorkspace(project, plan) {
 
     addFile(entry) {
       if (approved.has(entry?.path)) return [];
+      const clash = [...approved.keys()].find((file) => file.toLowerCase() === String(entry?.path).toLowerCase());
+      if (clash) return [`${entry.path} differs from the planned ${clash} only in letter case.`];
       if (approved.size >= MAX_FILES) return [`A run can change at most ${MAX_FILES} files.`];
       const problems = validateExtraEntry(project, entry);
       if (problems.length === 0) approved.set(entry.path, entry);

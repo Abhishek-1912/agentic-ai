@@ -3,12 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ContextTooLargeError } from '../../shared/ai.js';
 import { clip } from '../../shared/exec.js';
+import { estimateTokens } from '../../shared/history.js';
 import { resolveInside } from '../../shared/paths.js';
 import { schema, text } from '../../shared/read-tools.js';
 import { createChat, toolResult } from './chat.js';
 
 const ATTEMPTS = 3;
-const MAX_EXAMPLE = 4000;
+const EXAMPLE_SIZES = [4000, 2000];
 
 const WRITE = { name: 'write_file', description: 'Write the complete content of the current file.', parameters: schema({ content: text('The whole file') }, ['content']) };
 
@@ -30,11 +31,11 @@ function fileBlock(project, file, max = Infinity) {
   return `--- ${file}\n${clip(readFileSync(full, 'utf8'), max)}`;
 }
 
-function request(project, ticket, plan, entry, reads) {
+function request(project, ticket, plan, entry, reads, size) {
   return [
     `Ticket:\n${ticket}`,
     `Approved plan: ${plan.summary}\n${planList(plan.files)}`,
-    reads.length > 0 && `Example and related files:\n${reads.map((r) => fileBlock(project, r, MAX_EXAMPLE)).join('\n')}`,
+    reads.length > 0 && `Example and related files:\n${reads.map((r) => fileBlock(project, r, size)).join('\n')}`,
     entry.action === 'edit' && `Current content of the file to edit:\n${fileBlock(project, entry.path)}`,
     `Now ${entry.action} this file: ${entry.path}\nPurpose: ${entry.purpose}`,
   ].filter(Boolean).join('\n\n');
@@ -43,8 +44,13 @@ function request(project, ticket, plan, entry, reads) {
 export async function buildFiles({ ai, project, ticket, plan, workspace, log, usage = { input: 0, output: 0 } }) {
   for (const [index, entry] of plan.files.entries()) {
     log('step', { text: `file ${index + 1}/${plan.files.length}: ${entry.action} ${entry.path}` });
-    let reads = (entry.reads ?? []).filter((r) => r !== entry.path);
-    let messages = [{ role: 'user', content: request(project, ticket, plan, entry, reads) }];
+    const reads = (entry.reads ?? []).filter((r) => r !== entry.path);
+    // From the fullest request to the smallest: long examples, short examples, then fewer of them.
+    const variants = [...EXAMPLE_SIZES.map((size) => [reads, size]), ...reads.map((_, i) => [reads.slice(0, reads.length - 1 - i), EXAMPLE_SIZES.at(-1)])];
+    const build = ([some, size]) => [{ role: 'user', content: request(project, ticket, plan, entry, some, size) }];
+    let variant = 0;
+    while (variant < variants.length - 1 && estimateTokens(build(variants[variant])) > ai.maxInputTokens) variant++;
+    let messages = build(variants[variant]);
     const turn = createChat(ai, log, usage);
     let done = false;
 
@@ -53,10 +59,9 @@ export async function buildFiles({ ai, project, ticket, plan, workspace, log, us
       try {
         response = await turn({ system: SYSTEM, messages, tools: [WRITE] });
       } catch (error) {
-        if (!(error instanceof ContextTooLargeError) || reads.length === 0) throw error;
-        reads = reads.slice(0, -1);
-        messages = [{ role: 'user', content: request(project, ticket, plan, entry, reads) }];
-        log('note', { text: 'Request too large; leaving out one example file.' });
+        if (!(error instanceof ContextTooLargeError) || variant >= variants.length - 1) throw error;
+        messages = build(variants[++variant]);
+        log('note', { text: 'Request too large; sending less example code.' });
         attempt--;
         continue;
       }

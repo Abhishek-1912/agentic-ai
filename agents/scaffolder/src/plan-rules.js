@@ -79,7 +79,9 @@ export function validatePlan(project, plan) {
   const problems = [];
   for (const entry of plan.files) {
     problems.push(...validateEntry(project, entry, earlier));
-    if (earlier.has(entry?.path)) problems.push(`${entry.path}: listed twice.`);
+    // macOS ignores letter case in file names, so Foo.ts and foo.ts are the same file.
+    const lower = String(entry?.path).toLowerCase();
+    if ([...earlier].some((p) => String(p).toLowerCase() === lower)) problems.push(`${entry.path}: listed twice.`);
     earlier.add(entry?.path);
   }
 
