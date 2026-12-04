@@ -1,0 +1,29 @@
+// Keeps the conversation under a token budget by blanking out old, bulky content.
+// The model can always call a tool again to get it back.
+
+const ELIDED = '[removed to save tokens; call the tool again if you need it]';
+
+export const estimateTokens = (value) => Math.ceil(JSON.stringify(value).length / 4);
+
+export function compact(messages, maxTokens) {
+  if (estimateTokens(messages) <= maxTokens) return messages;
+  const copy = structuredClone(messages);
+  const lastWrite = copy.findLastIndex((m) => m.toolCalls?.some((c) => c.name === 'write_file'));
+  const lastTurn = copy.findLastIndex((m) => m.role === 'assistant');
+
+  const shrinkers = [
+    // 1. Old versions of the test file: only the newest one matters.
+    (m, i) => i !== lastWrite && m.toolCalls?.forEach((c) => c.name === 'write_file' && (c.args.content = ELIDED)),
+    // 2. Old test output, then old file reads. Results of the current turn are kept.
+    (m, i) => i < lastTurn && m.role === 'tool' && m.name === 'run_tests' && (m.content = ELIDED),
+    (m, i) => i < lastTurn && m.role === 'tool' && m.content.length > ELIDED.length && (m.content = ELIDED),
+  ];
+
+  for (const shrink of shrinkers) {
+    for (let i = 0; i < copy.length; i++) {
+      shrink(copy[i], i);
+      if (estimateTokens(copy) <= maxTokens) return copy;
+    }
+  }
+  return copy;
+}

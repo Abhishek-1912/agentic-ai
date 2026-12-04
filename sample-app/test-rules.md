@@ -1,0 +1,3 @@
+- Name tests after behaviour, e.g. rejectsDuplicateAuthor, not test1.
+- Every error path (exception, error message) needs its own test.
+- Do not test getters and setters.

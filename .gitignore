@@ -20,3 +20,6 @@ logs/
 .vscode/
 *.log
 .claude/settings.local.json
+
+# Sample run logs kept for the READMEs
+!agents/*/examples/*.log

@@ -1,0 +1,15 @@
+{
+  "name": "agentic-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A series of AI agents that take daily chores off a Java + React developer.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"agents/**/*.test.js\"",
+    "agent:test-writer": "node --env-file-if-exists=.env agents/test-writer/src/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}
