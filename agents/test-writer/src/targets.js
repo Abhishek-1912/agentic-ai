@@ -1,16 +1,6 @@
 // Turns "PricingService" or "RatingStars" into everything the agent needs to know about the target.
-import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-
-const posix = (p) => p.split(path.sep).join('/');
-
-function walk(dir) {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(full) : [full];
-  });
-}
+import { posix, walk } from '../../shared/paths.js';
 
 export function sourceFiles(project) {
   const java = walk(path.join(project, 'backend/src/main/java')).filter((f) => f.endsWith('.java'));
