@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": ["-q", "-f", "sample-app/backend/pom.xml", "spring-boot:run", "-Dspring-boot.run.arguments=--server.port=8089"],
+      "port": 8089
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["API_URL=http://localhost:8089", "npm", "--prefix", "sample-app/frontend", "run", "dev", "--", "--port", "5199", "--strictPort"],
+      "port": 5199
+    }
+  ]
+}

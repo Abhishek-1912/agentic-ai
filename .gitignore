@@ -1,0 +1,22 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Java / Maven
+target/
+
+# Agent run logs
+logs/
+
+# Editor / OS / local tooling
+.DS_Store
+.idea/
+.vscode/
+*.log
+.claude/settings.local.json

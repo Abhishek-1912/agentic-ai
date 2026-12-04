@@ -1,0 +1,12 @@
+:root { font-family: system-ui, sans-serif; color: #1f2430; background: #f6f7f9; }
+body { margin: 0; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+input, select, textarea, button { font: inherit; padding: 6px 10px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 16px; }
+.card, .details { background: #fff; border: 1px solid #e2e5ea; border-radius: 10px; padding: 16px; }
+.details { margin-top: 24px; }
+.muted { color: #6b7280; }
+.badge { background: #e7f6ec; color: #146c2e; border-radius: 6px; padding: 2px 6px; font-size: 0.85em; }
+.review-form, .quote { display: grid; gap: 8px; max-width: 360px; }
+.review-form label, .quote label { display: grid; gap: 4px; }
+[role='alert'] { color: #b42318; }
