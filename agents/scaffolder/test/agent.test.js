@@ -196,7 +196,8 @@ test('requestedFileStillObeysPlanRules', async () => {
 
 const pass = { passed: true, summary: 'ok' };
 const widgetPlan = planOf(entry(WIDGET, 'edit'), entry(CATEGORY));
-const turnsForRun = [call('submit_plan', widgetPlan), writing('class Widget { int changed; }'), writing('class Category {}')];
+const planning = [call('read_file', { path: WIDGET }), call('submit_plan', widgetPlan), call('submit_plan', widgetPlan)];
+const turnsForRun = [...planning, writing('class Widget { int changed; }'), writing('class Category {}')];
 
 function scaffold({ turns = turnsForRun, checks = [pass, pass], answers = ['y'], ...extra } = {}) {
   const project = fakeProject();
@@ -225,7 +226,7 @@ test('rejectedPlanWritesNothing', async () => {
   const s = scaffold({ answers: ['n'] });
   assert.equal((await s.run()).status, 'rejected');
   assert.ok(s.untouched());
-  assert.equal(s.ai.requests.length, 1);
+  assert.equal(s.ai.requests.length, planning.length);
 });
 
 test('noTerminalMeansNo', async () => {
@@ -235,9 +236,9 @@ test('noTerminalMeansNo', async () => {
 });
 
 test('changeRequestsGoBackToThePlanner', async () => {
-  const s = scaffold({ turns: [call('submit_plan', widgetPlan), ...turnsForRun], answers: ['smaller please', 'y'] });
+  const s = scaffold({ turns: [...planning, ...turnsForRun], answers: ['smaller please', 'y'] });
   assert.equal((await s.run()).status, 'passed');
-  assert.match(s.ai.requests[1].messages[0].content, /smaller please/);
+  assert.match(s.ai.requests[planning.length].messages[0].content, /smaller please/);
 });
 
 test('failedRunRestoresTheProject', async () => {
@@ -250,7 +251,7 @@ test('failedRunRestoresTheProject', async () => {
 });
 
 test('anErrorMidBuildRestoresTheProject', async () => {
-  const s = scaffold({ turns: [turnsForRun[0], turnsForRun[1], new Error('API down')], checks: [pass] });
+  const s = scaffold({ turns: [...turnsForRun.slice(0, planning.length + 1), new Error('API down')], checks: [pass] });
   const result = await s.run();
   assert.equal(result.status, 'failed');
   assert.match(result.detail, /API down/);
@@ -294,7 +295,7 @@ test('planOnlyWritesNothing', async () => {
 test('savedPlanIsCheckedAndStillNeedsApproval', async () => {
   const bad = scaffold({ plan: planOf(entry('backend/pom.xml', 'edit')) });
   assert.equal((await bad.run()).status, 'failed');
-  const good = scaffold({ plan: widgetPlan, turns: turnsForRun.slice(1) });
+  const good = scaffold({ plan: widgetPlan, turns: turnsForRun.slice(planning.length) });
   assert.equal((await good.run()).status, 'passed');
   assert.equal(good.asked.length, 1);
 });

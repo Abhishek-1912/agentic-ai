@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { posix, walk } from '../../shared/paths.js';
 import { readTools, schema, text } from '../../shared/read-tools.js';
+import { unlistedCallers } from './callers.js';
 import { createChat, toolResult } from './chat.js';
 import { MAX_FILES, validatePlan } from './plan-rules.js';
 
@@ -32,6 +33,8 @@ Plan rules:
 - Never edit an existing migration; create the next V<number>__<name>.sql.
 - No new libraries and no changes to pom.xml, package.json or config.
 - If you change a constructor, record or method signature, list EVERY file that calls it, including tests.
+- Before submitting, read at least a controller, a service, a DTO, a migration and the frontend API client, so the plan follows them (for example their URL prefix).
+- Every new file should have at least one "reads" entry: the most similar existing file.
 - "reads" lists up to 3 files the writer must see: a similar file to copy the style from, and files it depends on (including ones planned earlier).`;
 
 export async function makePlan({ ai, project, ticket, previous, feedback, log, maxTurns = 10, usage }) {
@@ -49,6 +52,8 @@ export async function makePlan({ ai, project, ticket, previous, feedback, log, m
   const messages = [{ role: 'user', content: task }];
   const turn = createChat(ai, log, usage);
   const tools = [...reading.definitions, SUBMIT];
+  let filesRead = 0;
+  let toldAboutCallers = false;
 
   for (let i = 1; i <= maxTurns; i++) {
     log('step', { text: `planning, turn ${i}/${maxTurns}` });
@@ -62,11 +67,22 @@ export async function makePlan({ ai, project, ticket, previous, feedback, log, m
         if (call.argsError) result = { content: call.argsError, isError: true };
         else if (call.name === 'submit_plan') {
           const problems = validatePlan(project, call.args);
+          if (problems.length === 0 && filesRead === 0 && call.args.files.some((f) => f.action === 'edit')) {
+            problems.push('You plan to edit files but have not read any. Read them (and similar ones) with read_file first.');
+          }
+          if (problems.length === 0 && !toldAboutCallers) {
+            const callers = unlistedCallers(project, call.args);
+            toldAboutCallers = callers.length > 0;
+            problems.push(...callers.map((c) => `${c.file} constructs ${c.uses}. Add it to the plan if the constructor changes; otherwise submit the same plan again.`));
+          }
           if (problems.length === 0) {
             return { summary: call.args.summary, files: call.args.files.map(({ path: p, action, purpose = '', reads = [] }) => ({ path: p, action, purpose, reads })) };
           }
           result = { content: `The plan breaks these rules. Fix and submit again:\n- ${problems.join('\n- ')}`, isError: true };
-        } else if (call.name === 'read_file' || call.name === 'list_files') result = reading[call.name](call.args);
+        } else if (call.name === 'read_file' || call.name === 'list_files') {
+          result = reading[call.name](call.args);
+          if (call.name === 'read_file' && !result.isError) filesRead++;
+        }
         else result = { content: `Unknown tool "${call.name}".`, isError: true };
       } catch (error) {
         result = { content: error.message, isError: true };

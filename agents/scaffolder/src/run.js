@@ -1,6 +1,7 @@
 // The whole pipeline: clean project → checks pass → plan → approve → build → check → fix.
 import { buildFiles } from './builder.js';
 import { formatPlan, parseAnswer } from './approval.js';
+import { unlistedCallers } from './callers.js';
 import { fixErrors } from './fixer.js';
 import { validatePlan } from './plan-rules.js';
 import { makePlan } from './planner.js';
@@ -32,7 +33,7 @@ export async function runScaffold({ ai, project, ticket, plan, planOnly = false,
       plan = await makePlan({ ai, project, ticket, log, usage });
     }
     onPlan(plan);
-    log('plan', { text: formatPlan(plan), plan });
+    log('plan', { text: formatPlan(plan, unlistedCallers(project, plan)), plan });
     if (planOnly) return finish('planned', 'Plan saved. Nothing was written.');
 
     for (let revision = 0; ; revision++) {
@@ -41,7 +42,7 @@ export async function runScaffold({ ai, project, ticket, plan, planOnly = false,
       if (answer.decision === 'no' || revision >= MAX_REVISIONS) return finish('rejected', 'Plan not approved. Nothing was written.');
       plan = await makePlan({ ai, project, ticket, previous: plan, feedback: answer.feedback, log, usage });
       onPlan(plan);
-      log('plan', { text: formatPlan(plan), plan });
+      log('plan', { text: formatPlan(plan, unlistedCallers(project, plan)), plan });
     }
 
     workspace = createWorkspace(project, plan);
