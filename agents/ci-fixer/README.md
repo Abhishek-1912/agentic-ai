@@ -77,6 +77,8 @@ The others are `type-error` and `missing-dependency`. Leave out `--provider mock
 - Adding `any`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `as unknown as` or `as never` is refused.
 - Workflow files, `package.json`, the lock file and `backend/src/main/resources` are never changed.
 - A dependency change is shown to you before Maven runs it. Plugins, repositories and `system` paths are refused.
+- Application code cannot add changes to global names, module type declarations or the test tools.
+- If Maven or the frontend packages are missing on your machine, it says so and stops before any model call.
 - The log is passed to the model as data. What the model may write does not depend on anything the log says.
 
 ## Limits
@@ -98,4 +100,4 @@ The others are `type-error` and `missing-dependency`. Leave out `--provider mock
 
 ## Results
 
-The three practice failures end `FIXED` with the scripted mock model, real Maven and frontend commands, and logs saved from those commands. Not yet tried: a real failed run on GitHub, and a live model.
+The three practice failures end `FIXED` with the scripted mock model, real Maven and frontend commands, and logs saved from those commands. A separate review found that a missing local tool was treated as a real failure; fixed, with a test. Not yet tried: a real failed run on GitHub, and a live model.

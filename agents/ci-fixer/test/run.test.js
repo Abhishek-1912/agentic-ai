@@ -34,6 +34,7 @@ async function run({ runExtra, logText, answers = ['y', 'y'], model = replies(),
   const ai = createAI({ provider: 'mock', mockModel: () => (modelCalls++, model.shift() ?? {}) });
   const result = await runCiFix({
     ai, project: root, reportOnly, signals, exit,
+    preflight: () => [],
     source: logText === undefined ? { run: failedRun(root, runExtra) } : { logText },
     ask: async (q) => (asked.push(q), onAsk?.(), answers.shift()),
     check: check ?? maven(root, sides),

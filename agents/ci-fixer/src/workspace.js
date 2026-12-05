@@ -9,6 +9,10 @@ import { validateTarget } from './rules.js';
 
 export const MAX_FILES = 6;
 
+/** Ways application code could make a check pass without fixing anything. */
+const MEDDLING = [/\bglobalThis\b/g, /\bdeclare\s+(?:global|module)\b/g, /\bexpect\s*[.(=]/g, /\bvi\s*\./g, /from\s+['"](?:vitest|@testing-library)/g];
+const count = (text, pattern) => text.match(pattern)?.length ?? 0;
+
 export function workspaceFor(project, files, brokenTests) {
   const workspace = createWorkspace(project, { files: [] }, { isTestFile, maxFiles: MAX_FILES, validateExtra: (root, entry) => validateTarget(root, entry?.path, brokenTests) });
   const originals = new Map();
@@ -22,7 +26,11 @@ export function workspaceFor(project, files, brokenTests) {
     if (!originals.has(file)) originals.set(file, readFileSync(path.join(project, file), 'utf8'));
     if (file === POM) return checkPom(originals.get(file), content.endsWith('\n') ? content : `${content}\n`);
     if (!/\.tsx?$/.test(file)) return [];
-    return addedEscapes(originals.get(file), content).map((what) => `Do not add ${what}. Fix the code so the types are right.`);
+    const problems = addedEscapes(originals.get(file), content).map((what) => `Do not add ${what}. Fix the code so the types are right.`);
+    if (!isTestFile(file) && MEDDLING.some((pattern) => count(content, pattern) > count(originals.get(file), pattern))) {
+      problems.push('Application code may not touch global names, redeclare types of modules or use the test tools. Fix the real cause.');
+    }
+    return problems;
   }
 
   return Object.assign(workspace, {

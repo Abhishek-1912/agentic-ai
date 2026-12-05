@@ -4,7 +4,7 @@ import { parseAnswer } from '../../shared/approval.js';
 import { clip } from '../../shared/exec.js';
 import { approveChanges, describeChanges, KEEP_PROMPT } from '../../shared/review.js';
 import { requireCleanGit } from '../../shared/workspace.js';
-import { SIDES } from './checks.js';
+import { missingTools, SIDES } from './checks.js';
 import { diagnose } from './diagnose.js';
 import { fixBuild } from './fix.js';
 import { readLog, redact } from './logs.js';
@@ -36,7 +36,7 @@ function choose(jobs) {
   return { sides: SIDES.filter((s) => sides.has(s)), notes };
 }
 
-export async function runCiFix({ ai, project, source, reportOnly = false, ask, check, log, requireClean = requireCleanGit, signals = process, exit = process.exit }) {
+export async function runCiFix({ ai, project, source, reportOnly = false, ask, check, preflight = missingTools, log, requireClean = requireCleanGit, signals = process, exit = process.exit }) {
   const usage = { input: 0, output: 0 };
   let workspace;
   const finish = (status, detail, extra = {}) => {
@@ -61,7 +61,7 @@ export async function runCiFix({ ai, project, source, reportOnly = false, ask, c
   const checked = async (sides) => {
     log('step', { text: `running the ${sides.join(' and ')} checks here` });
     const result = await check(sides);
-    log('check', result);
+    log('check', { passed: result.passed, summary: redact(result.summary) });
     return result;
   };
   const yes = async (question) => parseAnswer(await ask(question)).decision === 'yes';
@@ -77,6 +77,10 @@ export async function runCiFix({ ai, project, source, reportOnly = false, ask, c
     const { sides, notes } = choose(failedJobs(source));
     for (const note of notes) log('note', { text: note });
     if (!sides.length) return finish('explained', notes.join('\n'));
+
+    // A repair is verified on both sides, so both need their tools before anything is spent.
+    const missing = preflight(project, reportOnly ? sides : SIDES);
+    if (missing.length) return finish('explained', `The checks cannot run on this computer, so nothing was tried:\n${missing.join('\n')}`);
 
     const local = await checked(sides);
     if (local.passed) {
