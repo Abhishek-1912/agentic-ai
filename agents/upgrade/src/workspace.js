@@ -10,6 +10,7 @@ export const MAX_FILES = 6;
 const JAVA = /^backend\/src\/(?:main|test)\/java\/.+\.java$/;
 // Web and JSON behaviour only: other settings can make the application run things.
 const SETTINGS = ['spring.jackson.', 'spring.mvc.', 'spring.web.', 'spring.http.'];
+const SERVES_FILES = 'spring.web.resources.'; // can publish the configuration itself over HTTP
 
 function plain(project, file) {
   try {
@@ -43,7 +44,7 @@ function checkProperties(before, after) {
   const now = entries(after);
   const changed = [...new Set([...was.keys(), ...now.keys()])].filter((key) => was.get(key) !== now.get(key));
   return changed
-    .filter((key) => !SETTINGS.some((prefix) => key.startsWith(prefix)) || /\\|\$\{|file:/i.test(`${key}${now.get(key) ?? ''}`) || now.get(key) === null)
+    .filter((key) => !SETTINGS.some((prefix) => key.startsWith(prefix)) || key.startsWith(SERVES_FILES) || /\\|\$\{|file:/i.test(`${key}${now.get(key) ?? ''}`) || now.get(key) === null)
     .map((key) => `${PROPS}: "${key}" may not be changed. Only plain ${SETTINGS.join(', ')} settings can.`);
 }
 
@@ -58,6 +59,8 @@ export function workspaceFor(project, files, brokenTests) {
     if (!workspace.entries().some((e) => e.path === file)) return [`${file} is not in the list of files you may change.`];
     if (typeof content !== 'string' || !content.trim()) return ['The file content is empty. Send the complete file.'];
     if (!originals.has(file)) originals.set(file, readFileSync(path.join(project, file), 'utf8'));
+    // Checked on every write: a test that compiles again is locked again.
+    if (isTestFile(file) && !brokenTests.includes(file)) return [`${file}: a test can be changed only when it does not compile. Fix the code it tests.`];
     const next = content.endsWith('\n') ? content : `${content}\n`;
     if (file === POM) return checkPom(originals.get(file), next);
     if (file === PROPS) return checkProperties(originals.get(file), next);

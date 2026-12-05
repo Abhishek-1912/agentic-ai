@@ -37,9 +37,9 @@ export async function askApp(base, probes, fetchFn = fetch) {
   return answers;
 }
 
-/** Moments differ between two runs; the way they are written should not. */
+/** Moments differ between two runs; the way they are written should not. Only the digits are blanked. */
 const steady = (value) => {
-  if (typeof value === 'string') return TIME.test(value) ? '<time>' : value;
+  if (typeof value === 'string') return TIME.test(value) ? value.replace(/\.\d+/, '').replace(/\d/g, '0') : value; // the length of a fraction varies
   if (Array.isArray(value)) return value.map(steady);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, steady(v)]));
   return value;

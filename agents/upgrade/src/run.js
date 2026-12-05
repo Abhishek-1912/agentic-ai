@@ -81,11 +81,11 @@ export async function runUpgrade({ ai, project, probes, reportOnly = false, ask,
       writeFileSync(full(file), content);
     }
 
-    // A test may stop compiling only after an earlier error is gone, so this list can grow.
+    // The tests that do not compile right now: only these may be changed.
     const broken = [];
     const assess = async () => {
       const result = await step('testing the upgraded project and comparing its answers', () => assessUpgrade({ probes, before, test: steps.test, record: steps.record }));
-      broken.push(...result.brokenTests.filter((file) => !broken.includes(file)));
+      broken.splice(0, broken.length, ...result.brokenTests);
       log('check', { passed: result.passed, summary: result.summary });
       return result;
     };

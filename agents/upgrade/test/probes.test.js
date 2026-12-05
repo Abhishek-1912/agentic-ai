@@ -15,12 +15,20 @@ const json = (value, status = 200) => async () => new Response(JSON.stringify(va
 
 test('keyOrderAndTimestampsAreNotDifferences', () => {
   const before = [answer(400, { message: 'no', timestamp: '2026-12-05T10:00:00.5Z', items: [{ a: 1, createdAt: '2026-01-01T00:00:00Z' }] })];
-  const after = [answer(400, { items: [{ createdAt: '2026-02-02T11:22:33.123456+05:30', a: 1 }], timestamp: '2027-01-01T00:00:00Z', message: 'no' })];
+  const after = [answer(400, { items: [{ createdAt: '2026-02-02T11:22:33.123456Z', a: 1 }], timestamp: '2027-01-01T00:00:00Z', message: 'no' })];
   assert.deepEqual(compare(before, after), []);
 });
 
 test('aTimeThatChangesItsFormatIsADifference', () => {
   assert.equal(compare([answer(200, { timestamp: '2026-12-05T10:00:00Z' })], [answer(200, { timestamp: 1765000000 })]).length, 1);
+});
+
+test('aDateWrittenInAnotherWayIsADifference', () => {
+  const at = (createdAt) => [answer(200, { createdAt })];
+  assert.deepEqual(compare(at('2026-12-05T10:00:00Z'), at('2026-12-05T10:00:07.25Z')), []);
+  for (const other of ['2026-12-05T10:00:00+00:00', '2026-12-05T10:00:00', '2026-12-05T10:00Z']) {
+    assert.equal(compare(at('2026-12-05T10:00:00Z'), at(other)).length, 1, other);
+  }
 });
 
 test('aLostFieldIsReported', () => {

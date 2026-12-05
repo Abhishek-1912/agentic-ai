@@ -35,6 +35,7 @@ test('onlySafeSettings', () => {
     `${was}spring.jackson.time-zone=UTC\\\n`,
     `${was}spring.sql.init.mode always\n`,
     `${was}spring.web.resources.static-locations=file:/\n`,
+    `${was}spring.web.resources.static-locations=classpath:/\n`,
     `${was}spring.mvc.servlet.path=\${HOME}\n`,
     was.replace('spring.h2.console.enabled=true\n', ''),
   ];

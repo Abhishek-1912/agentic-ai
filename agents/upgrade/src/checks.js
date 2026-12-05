@@ -14,6 +14,9 @@ export function missingTools(project, env = process.env) {
 
 export const testBackend = ({ project, execute = runCommand }) => runChecks({ project, sides: ['backend'], execute });
 
+// The reason an app does not start is at the end of its log. Short enough that later clipping keeps it.
+const LOG_TAIL = 1300;
+
 const failed = (summary) => ({ passed: false, summary, errorFiles: [], brokenTests: [] });
 
 export async function assessUpgrade({ probes, before, test, record }) {
@@ -24,7 +27,7 @@ export async function assessUpgrade({ probes, before, test, record }) {
     after = await record();
   } catch (problem) {
     if (!(problem instanceof AppError)) throw problem;
-    return failed(`The tests pass, but the new app did not start: ${problem.message}\n${problem.output.slice(-2200)}`);
+    return failed(`The tests pass, but the new app did not start: ${problem.message}\n${problem.output.slice(-LOG_TAIL)}`);
   }
   const differences = compare(before, after);
   if (differences.length) return failed(`The tests pass, but the app answers differently:\n${differences.join('\n')}`);

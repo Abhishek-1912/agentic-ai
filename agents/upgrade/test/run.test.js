@@ -118,6 +118,31 @@ test('anAppThatDoesNotStartIsRepairedOrRestored', async () => {
   assert.equal(status(root), '');
 });
 
+test('theEndOfTheAppLogReachesTheModelAndTheUser', async () => {
+  const log = `${'noise line from the framework\n'.repeat(200)}Action: remove the second bean`;
+  const record = (root, upgraded) => {
+    if (upgraded) throw new AppError('The app stopped while starting.', log);
+    return OLD;
+  };
+  const { result, seen } = await run({ record, model: [call('run_checks'), call('give_up', { reason: 'cannot' })] });
+  assert.match(seen[0].messages[0].content, /Action: remove the second bean/);
+  assert.match(seen[1].messages.filter((m) => m.role === 'tool').at(-1).content, /Action: remove the second bean/);
+  assert.match(result.detail, /Action: remove the second bean/);
+});
+
+test('aTestThatCompilesAgainIsLocked', async () => {
+  const rewritten = mockTest.replaceAll('MockBean', 'MockitoBean');
+  const tests = (root, upgraded) => {
+    if (!upgraded) return GREEN;
+    return read(root, MOCK_TEST).includes('MockitoBean') ? { ...RED, errorFiles: [MOCK_TEST] } : { ...RED, errorFiles: [MOCK_TEST], brokenTests: [MOCK_TEST] };
+  };
+  const model = [call('write_file', { path: MOCK_TEST, content: rewritten }), call('run_checks'), call('write_file', { path: MOCK_TEST, content: rewritten.replace('assertNotNull(service)', 'assertNotNull(1)') }), call('give_up', { reason: 'locked' })];
+  const { result, seen } = await run({ project: { files: { [MOCK_TEST]: mockTest } }, tests, model });
+  assert.equal(result.status, 'failed');
+  assert.match(seen[3].messages.filter((m) => m.role === 'tool').at(-1).content, /only when it does not compile/);
+  assert.equal(result.rejectedAttempt[MOCK_TEST].includes('assertNotNull(service)'), true);
+});
+
 test('rejectingTheResultRestoresEverything', async () => {
   const record = (root, upgraded) => (upgraded && !read(root, SERVICE).includes('fixed') ? NEW : OLD);
   const { result, root } = await run({ record, model: [call('request_file', { path: SERVICE, reason: 'r' }), call('write_file', { path: SERVICE, content: FIXED }), call('run_checks')], answers: ['y', 'y', 'n'] });

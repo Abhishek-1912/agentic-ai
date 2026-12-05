@@ -82,7 +82,7 @@ Leave out `--provider mock` to use the model in your `.env`.
 
 ## Rules enforced in code
 
-- The model changes only Java sources under `backend/src`, web and JSON settings in `application.properties`, and `<dependencies>` in `pom.xml`.
+- The model changes only Java sources under `backend/src`, web and JSON settings in `application.properties` (not where static files are served from), and `<dependencies>` in `pom.xml`.
 - A test can be changed only when it does not compile, and cannot lose tests or assertions or be skipped.
 - A dependency change is shown to you before Maven runs it. Version numbers of Spring Boot and Java, SQL files and the probe file are never changed by the model.
 - The app is started on `127.0.0.1` only, without your API keys, and is stopped afterwards.
@@ -91,7 +91,7 @@ Leave out `--provider mock` to use the model in your `.env`.
 ## Limits
 
 - One upgrade only: Spring Boot 3.5 to 4.0, on a project shaped like the sample app.
-- The comparison sees only what the probes ask. It cannot prove two apps are the same.
+- The comparison sees only what the probes ask. It cannot prove two apps are the same. In dates and times it compares how they are written, not their value.
 - The rules come from one trial on one small app. A real project would need more rules.
 - Running the checks and the app runs generated code. The filters are a safety net, not a sandbox.
 
