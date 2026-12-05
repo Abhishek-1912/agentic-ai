@@ -1,5 +1,8 @@
 package com.example.shop.product;
 
+import com.example.shop.category.Category;
+import com.example.shop.category.CategoryRepository;
+import com.example.shop.category.CategoryResponse;
 import com.example.shop.common.BusinessRuleException;
 import com.example.shop.common.NotFoundException;
 import com.example.shop.pricing.PriceQuote;
@@ -16,12 +19,14 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final PricingService pricingService;
     private final ReviewService reviewService;
+    private final CategoryRepository categoryRepository;
 
     public ProductService(ProductRepository productRepository, PricingService pricingService,
-                          ReviewService reviewService) {
+                          ReviewService reviewService, CategoryRepository categoryRepository) {
         this.productRepository = productRepository;
         this.pricingService = pricingService;
         this.reviewService = reviewService;
+        this.categoryRepository = categoryRepository;
     }
 
     /** All products sorted by name, optionally filtered by a name search. */
@@ -46,6 +51,12 @@ public class ProductService {
         }
         Product product = new Product(name, request.description(), request.price(),
                 request.discountPercent(), request.stock());
+        // set category if provided
+        if (request.categoryId() != null) {
+            Category category = categoryRepository.findById(request.categoryId())
+                    .orElseThrow(() -> new NotFoundException("Category " + request.categoryId() + " not found"));
+            product.setCategory(category);
+        }
         return toResponse(productRepository.save(product));
     }
 
@@ -61,6 +72,14 @@ public class ProductService {
         product.setPrice(request.price());
         product.setDiscountPercent(request.discountPercent());
         product.setStock(request.stock());
+        // handle category change
+        if (request.categoryId() != null) {
+            Category category = categoryRepository.findById(request.categoryId())
+                    .orElseThrow(() -> new NotFoundException("Category " + request.categoryId() + " not found"));
+            product.setCategory(category);
+        } else {
+            product.setCategory(null);
+        }
         return toResponse(productRepository.save(product));
     }
 
@@ -88,6 +107,11 @@ public class ProductService {
 
     private ProductResponse toResponse(Product p) {
         RatingSummary rating = reviewService.ratingSummary(p.getId());
+        CategoryResponse categoryResponse = null;
+        Category cat = p.getCategory();
+        if (cat != null) {
+            categoryResponse = new CategoryResponse(cat.getId(), cat.getName());
+        }
         return new ProductResponse(
                 p.getId(),
                 p.getName(),
@@ -98,6 +122,7 @@ public class ProductService {
                 p.getStock(),
                 p.isInStock(),
                 rating.average(),
-                rating.count());
+                rating.count(),
+                categoryResponse);
     }
 }

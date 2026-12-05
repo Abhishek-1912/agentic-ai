@@ -1,4 +1,4 @@
-import type { NewReview, PriceQuote, Product, Review } from '../types';
+import type { NewReview, PriceQuote, Product, Review, Category } from '../types';
 
 export class ApiError extends Error {
   constructor(
@@ -40,5 +40,16 @@ export function addReview(productId: number, review: NewReview): Promise<Review>
   return request<Review>(`/api/products/${productId}/reviews`, {
     method: 'POST',
     body: JSON.stringify(review),
+  });
+}
+
+export function listCategories(): Promise<Category[]> {
+  return request<Category[]>('/api/categories');
+}
+
+export function createCategory(category: { name: string }): Promise<Category> {
+  return request<Category>('/api/categories', {
+    method: 'POST',
+    body: JSON.stringify(category),
   });
 }
