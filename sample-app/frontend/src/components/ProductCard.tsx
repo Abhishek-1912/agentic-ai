@@ -23,6 +23,9 @@ export function ProductCard({ product, onSelect }: Props) {
           </>
         )}
       </p>
+      {product.category && (
+        <p className="muted">Category: {product.category.name}</p>
+      )}
       <RatingStars rating={product.averageRating} count={product.reviewCount} />
       <p>{product.inStock ? `${product.stock} in stock` : 'Out of stock'}</p>
       <button type="button" onClick={() => onSelect(product)}>

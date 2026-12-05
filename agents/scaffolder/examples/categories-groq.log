@@ -1,0 +1,179 @@
+
+▶ Scaffolder
+  ticket:  Add product categories. A category has a unique name. A product can belong to one category, or none. Add an API to list and create categories, a React page for them reachable from App.tsx with a simple tab switch (no router), and show each product's category. Do not add editing or deleting of categories, or filtering.
+  model:   groq (openai/gpt-oss-120b)
+
+── checking that the project passes before anything changes ──
+
+PLAN: Introduce Category entity with unique name, link it to Product, provide API to list/create categories, display categories in a new React tab, and show each product's category.
+
+  create backend/src/main/resources/db/migration/V3__create_category_table.sql
+         Create categories table with unique name column.
+  create backend/src/main/resources/db/migration/V4__add_category_fk_to_product.sql
+         Add nullable category_id column to products and foreign key to categories.
+  create backend/src/main/java/com/example/shop/category/Category.java
+         JPA entity for category with unique name and one-to-many products.
+  create backend/src/main/java/com/example/shop/category/CategoryRepository.java
+         Spring Data JPA repository for Category.
+  create backend/src/main/java/com/example/shop/category/CategoryRequest.java
+         DTO for creating a category (name only).
+  create backend/src/main/java/com/example/shop/category/CategoryResponse.java
+         DTO for returning a category (id, name).
+  create backend/src/main/java/com/example/shop/category/CategoryService.java
+         Service with listAll() and create(CategoryRequest) handling unique name validation.
+  create backend/src/main/java/com/example/shop/category/CategoryController.java
+         REST controller under /api/categories providing GET list and POST create endpoints.
+  edit   backend/src/main/java/com/example/shop/product/Product.java
+         Add nullable ManyToOne relationship to Category with getter/setter.
+  edit   backend/src/main/java/com/example/shop/product/ProductResponse.java
+         Add CategoryResponse field and map it in constructor.
+  edit   backend/src/main/java/com/example/shop/product/ProductRequest.java
+         Add an optional Long categoryId (null means no category) as the last record component.
+  edit   backend/src/main/java/com/example/shop/product/ProductService.java
+         On create and update, look up categoryId (NotFoundException if unknown, null clears it) and set it on the product; include the category in ProductResponse.
+  edit   backend/src/test/java/com/example/shop/product/ProductServiceTest.java
+         Only adapt to the new signatures (extra categoryId argument, extra mock if ProductService needs it). Keep every test.
+  edit   frontend/src/types.ts
+         Add Category interface (id, name).
+  edit   frontend/src/api/client.ts
+         Add listCategories and createCategory functions using fetch.
+  create frontend/src/components/CategoryPage.tsx
+         React component to display categories, add new category, and show each product's category.
+  edit   frontend/src/App.tsx
+         Add simple tab UI to switch between product view and CategoryPage.
+  edit   frontend/src/components/ProductCard.tsx
+         Render category name if product has a category.
+
+18 file(s).
+
+── file 1/18: create backend/src/main/resources/db/migration/V3__create_category_table.sql ──
+  🧠 model → write_file   [tokens in 1116, out 65]
+  🔧 write_file backend/src/main/resources/db/migration/V3__create_category_table.sql
+
+── file 2/18: create backend/src/main/resources/db/migration/V4__add_category_fk_to_product.sql ──
+  🧠 model → write_file   [tokens in 984, out 79]
+  🔧 write_file backend/src/main/resources/db/migration/V4__add_category_fk_to_product.sql
+
+── file 3/18: create backend/src/main/java/com/example/shop/category/Category.java ──
+  🧠 model → write_file   [tokens in 1947, out 378]
+  🔧 write_file backend/src/main/java/com/example/shop/category/Category.java
+
+── file 4/18: create backend/src/main/java/com/example/shop/category/CategoryRepository.java ──
+  🧠 model → write_file   [tokens in 1542, out 116]
+  🔧 write_file backend/src/main/java/com/example/shop/category/CategoryRepository.java
+
+── file 5/18: create backend/src/main/java/com/example/shop/category/CategoryRequest.java ──
+  ℹ️  API returned 429; waiting 6s (rate limit).
+  🧠 model → write_file   [tokens in 1638, out 119]
+  🔧 write_file backend/src/main/java/com/example/shop/category/CategoryRequest.java
+
+── file 6/18: create backend/src/main/java/com/example/shop/category/CategoryResponse.java ──
+  ℹ️  API returned 429; waiting 6s (rate limit).
+  🧠 model → write_file   [tokens in 1584, out 91]
+  🔧 write_file backend/src/main/java/com/example/shop/category/CategoryResponse.java
+
+── file 7/18: create backend/src/main/java/com/example/shop/category/CategoryService.java ──
+  ℹ️  API returned 429; waiting 12s (rate limit).
+  🧠 model → write_file   [tokens in 1626, out 350]
+  🔧 write_file backend/src/main/java/com/example/shop/category/CategoryService.java
+
+── file 8/18: create backend/src/main/java/com/example/shop/category/CategoryController.java ──
+  ℹ️  API returned 429; waiting 9s (rate limit).
+  🧠 model → write_file   [tokens in 1863, out 380]
+  🔧 write_file backend/src/main/java/com/example/shop/category/CategoryController.java
+
+── file 9/18: edit backend/src/main/java/com/example/shop/product/Product.java ──
+  ℹ️  API returned 429; waiting 18s (rate limit).
+  🧠 model → write_file   [tokens in 2306, out 721]
+  🔧 write_file backend/src/main/java/com/example/shop/product/Product.java
+
+── file 10/18: edit backend/src/main/java/com/example/shop/product/ProductResponse.java ──
+  ℹ️  API returned 429; waiting 19s (rate limit).
+  🧠 model → write_file   [tokens in 2222, out 176]
+  🔧 write_file backend/src/main/java/com/example/shop/product/ProductResponse.java
+
+── file 11/18: edit backend/src/main/java/com/example/shop/product/ProductRequest.java ──
+  ℹ️  API returned 429; waiting 12s (rate limit).
+  🧠 model → write_file   [tokens in 1696, out 239]
+  🔧 write_file backend/src/main/java/com/example/shop/product/ProductRequest.java
+
+── file 12/18: edit backend/src/main/java/com/example/shop/product/ProductService.java ──
+  ℹ️  API returned 429; waiting 14s (rate limit).
+  ℹ️  API returned 429; waiting 6s (rate limit).
+  🧠 model → write_file   [tokens in 2663, out 1304]
+  🔧 write_file backend/src/main/java/com/example/shop/product/ProductService.java
+
+── file 13/18: edit backend/src/test/java/com/example/shop/product/ProductServiceTest.java ──
+  ℹ️  API returned 429; waiting 31s (rate limit).
+  ℹ️  API returned 429; waiting 1s (rate limit).
+  🧠 model → write_file   [tokens in 3593, out 1399]
+  🔧 write_file backend/src/test/java/com/example/shop/product/ProductServiceTest.java
+
+── file 14/18: edit frontend/src/types.ts ──
+  ℹ️  API returned 429; waiting 15s (rate limit).
+  🧠 model → write_file   [tokens in 1104, out 279]
+  🔧 write_file frontend/src/types.ts
+
+── file 15/18: edit frontend/src/api/client.ts ──
+  ℹ️  API returned 429; waiting 12s (rate limit).
+  🧠 model → write_file   [tokens in 1497, out 616]
+  🔧 write_file frontend/src/api/client.ts
+
+── file 16/18: create frontend/src/components/CategoryPage.tsx ──
+  ℹ️  API returned 429; waiting 15s (rate limit).
+  🧠 model → write_file   [tokens in 1825, out 662]
+  🔧 write_file frontend/src/components/CategoryPage.tsx
+
+── file 17/18: edit frontend/src/App.tsx ──
+  ℹ️  API returned 429; waiting 12s (rate limit).
+  🧠 model → write_file   [tokens in 1948, out 272]
+  🔧 write_file frontend/src/App.tsx
+
+── file 18/18: edit frontend/src/components/ProductCard.tsx ──
+  ℹ️  API returned 429; waiting 4s (rate limit).
+  🧠 model → write_file   [tokens in 1398, out 389]
+  🔧 write_file frontend/src/components/ProductCard.tsx
+
+── running all checks ──
+  ❌ FAILED: type check
+      src/components/ProductCard.tsx(26,16): error TS2339: Property 'category' does not exist on type 'Product'.
+      src/components/ProductCard.tsx(27,49): error TS2339: Property 'category' does not exist on type 'Product'.
+
+── fixing, turn 1/12 ──
+  🧠 model → read_file   [tokens in 1048, out 45]
+  🔧 read_file frontend/src/types.ts
+
+── fixing, turn 2/12 ──
+  ℹ️  API returned 429; waiting 4s (rate limit).
+  🧠 model → write_file   [tokens in 1265, out 293]
+  🔧 write_file frontend/src/types.ts
+
+── fixing, turn 3/12 ──
+  ℹ️  API returned 429; waiting 13s (rate limit).
+  🧠 model → run_checks   [tokens in 1553, out 19]
+
+── running all checks ──
+  ✅ PASSED: backend tests, frontend tests, type check and build.
+  ✅ run_checks
+
+■ PASSED: All checks pass. Review the changes with git diff.
+  changed:
+    backend/src/main/resources/db/migration/V3__create_category_table.sql
+    backend/src/main/resources/db/migration/V4__add_category_fk_to_product.sql
+    backend/src/main/java/com/example/shop/category/Category.java
+    backend/src/main/java/com/example/shop/category/CategoryRepository.java
+    backend/src/main/java/com/example/shop/category/CategoryRequest.java
+    backend/src/main/java/com/example/shop/category/CategoryResponse.java
+    backend/src/main/java/com/example/shop/category/CategoryService.java
+    backend/src/main/java/com/example/shop/category/CategoryController.java
+    backend/src/main/java/com/example/shop/product/Product.java
+    backend/src/main/java/com/example/shop/product/ProductResponse.java
+    backend/src/main/java/com/example/shop/product/ProductRequest.java
+    backend/src/main/java/com/example/shop/product/ProductService.java
+    backend/src/test/java/com/example/shop/product/ProductServiceTest.java
+    frontend/src/types.ts
+    frontend/src/api/client.ts
+    frontend/src/components/CategoryPage.tsx
+    frontend/src/App.tsx
+    frontend/src/components/ProductCard.tsx
+  tokens: in 36418, out 7992

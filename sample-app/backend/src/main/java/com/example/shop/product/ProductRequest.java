@@ -14,5 +14,6 @@ public record ProductRequest(
         @Size(max = 1000) String description,
         @NotNull @DecimalMin(value = "0.01", message = "price must be at least 0.01") BigDecimal price,
         @Min(0) @Max(90) int discountPercent,
-        @Min(0) int stock) {
+        @Min(0) int stock,
+        Long categoryId) {
 }

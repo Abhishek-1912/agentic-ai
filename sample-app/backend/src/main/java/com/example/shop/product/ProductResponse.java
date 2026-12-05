@@ -1,6 +1,7 @@
 package com.example.shop.product;
 
 import java.math.BigDecimal;
+import com.example.shop.category.CategoryResponse;
 
 /** What the API returns for a product, including computed fields. */
 public record ProductResponse(
@@ -13,5 +14,6 @@ public record ProductResponse(
         int stock,
         boolean inStock,
         double averageRating,
-        long reviewCount) {
+        long reviewCount,
+        CategoryResponse category) {
 }

@@ -3,6 +3,7 @@ package com.example.shop.product;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.example.shop.category.CategoryRepository;
 import com.example.shop.common.BusinessRuleException;
 import com.example.shop.common.NotFoundException;
 import com.example.shop.pricing.PriceQuote;
@@ -28,6 +29,8 @@ class ProductServiceTest {
     private PricingService pricingService;
     @Mock
     private ReviewService reviewService;
+    @Mock
+    private CategoryRepository categoryRepository; // new mock
 
     @InjectMocks
     private ProductService productService;
@@ -71,7 +74,7 @@ class ProductServiceTest {
     @Test
     void createRejectsDuplicateName() {
         ProductRequest req = new ProductRequest("Widget", "desc", new BigDecimal("5"),
-                0, 10);
+                0, 10, null);
         when(productRepository.existsByNameIgnoreCase("Widget")).thenReturn(true);
         assertThatThrownBy(() -> productService.create(req))
                 .isInstanceOf(BusinessRuleException.class)
@@ -85,7 +88,7 @@ class ProductServiceTest {
         existing.setId(2L);
         when(productRepository.findById(2L)).thenReturn(Optional.of(existing));
         when(productRepository.existsByNameIgnoreCase("Widget")).thenReturn(true);
-        ProductRequest req = new ProductRequest("Widget", "new", new BigDecimal("15"), 0, 4);
+        ProductRequest req = new ProductRequest("Widget", "new", new BigDecimal("15"), 0, 4, null);
         assertThatThrownBy(() -> productService.update(2L, req))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("A product named 'Widget' already exists");

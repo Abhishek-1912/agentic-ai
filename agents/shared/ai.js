@@ -191,7 +191,7 @@ async function postWithRetry(url, headers, body, label, { fetchFn, sleep, onWait
     });
     if (res.ok) return res.json();
 
-    const text = await res.text();
+    const text = (await res.text()).replace(/\borg_\w+/g, 'org_…');
     if (res.status === 413) throw new ContextTooLargeError(`${label}: request too large. ${text.slice(0, 300)}`);
     if (res.status === 400 && text.includes('tool_use_failed')) {
       throw new BadModelOutputError('The last tool call was malformed. Call one tool with valid JSON arguments.');

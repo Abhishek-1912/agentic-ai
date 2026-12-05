@@ -10,6 +10,8 @@ export interface Product {
   inStock: boolean;
   averageRating: number;
   reviewCount: number;
+  // optional category field
+  category?: Category;
 }
 
 export interface Review {
@@ -34,4 +36,10 @@ export interface PriceQuote {
   subtotal: number;
   discountAmount: number;
   total: number;
+}
+
+// New interface for product categories
+export interface Category {
+  id: number;
+  name: string;
 }
