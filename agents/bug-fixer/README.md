@@ -1,6 +1,6 @@
 # Agent #3: bug fixer
 
-Give it an error. It finds the cause, writes a test that fails because of the bug, asks you, then fixes the code until that test and every other check passes.
+Give it an error. It finds the cause, writes a test that fails because of the bug, asks you, fixes the code until that test and every other check passes, then shows you the diff and keeps it only if you approve.
 
 ```bash
 npm run agent:fix -- --error bug.txt
@@ -40,9 +40,9 @@ Leave out `--provider mock` to use the model in your `.env`. The React bug is in
 ## How it works
 
 ```
-error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─▶ report
-          read-only       new test,        you          max 8 turns,
-                          must fail                     else restore
+error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─▶ 5. APPROVE ─▶ report
+          read-only       new test,        you          max 8 turns   you read the diff;
+                          must fail                     else restore  "n" restores
 ```
 
 | File | Role |
@@ -57,6 +57,7 @@ error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─
 
 - A test counts only if it compiles, runs, fails and mentions the exception from the error.
 - No source file is written before you answer `y`.
+- A fix that passes every check is still undone unless you approve its diff.
 - The new test is frozen after approval. Existing tests cannot be written at all.
 - Only the diagnosed source files can change; another one needs your permission.
 - No changes to migrations, `pom.xml`, `package.json` or config.
@@ -76,6 +77,7 @@ error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─
 | Frozen test | "It can't make the test pass by editing the test." |
 | Check the reason for failure | "A compile error also fails a test, so I check it fails for the same reason as the report." |
 | Parse the trace in code | "Finding file and line needs no AI, so I don't spend tokens on it." |
+| A second approval on the diff | "Green checks don't prove a fix is right, so a human reads the diff before it is kept." |
 | Approval after proof | "I ask the human to judge a proven bug, not a guess." |
 
 ## Results

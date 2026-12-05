@@ -1,4 +1,5 @@
-// The whole pipeline: clean project → diagnose → failing test → approve → fix.
+// The whole pipeline: clean project → diagnose → failing test → approve → fix → approve the result.
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseAnswer } from '../../shared/approval.js';
@@ -14,6 +15,7 @@ import { workspaceFor } from './workspace.js';
 
 const MAX_REVISIONS = 5;
 const MAX_ERROR = 6000;
+const MAX_DIFF = 8000;
 // Ctrl+C, `kill`, and closing the terminal, with their usual exit codes.
 const STOP_SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
 
@@ -34,6 +36,14 @@ function describe(project, d, failure) {
     `\nNew test ${d.test}:\n${clip(readFileSync(path.join(project, d.test), 'utf8'), 3000)}`,
     `\nIt fails now:\n${clip(failure, 900)}`,
   ].filter(Boolean).join('\n');
+}
+
+/** The last gate: the user sees what changed. Passing checks do not mean the fix is right. */
+function reviewQuestion(project, testPath, changed) {
+  const sources = changed.filter((file) => file !== testPath);
+  const diff = sources.length ? execFileSync('git', ['diff', '--no-color', '--relative', '--', ...sources], { cwd: project, encoding: 'utf8' }) : '';
+  const shown = diff.length > MAX_DIFF ? `${diff.slice(0, MAX_DIFF)}\n…(diff cut off here; run "git diff" in another terminal to see all of it)` : diff;
+  return `All checks pass. Review the fix:\n\n${shown || '(no source file changed)'}\nNew test (shown above): ${testPath}\nThe changes are in your files now, so you can also open or run them.\nKeep these changes? (y = keep, n = undo) `;
 }
 
 export async function runBugFix({ ai, project, error, ask, check, execute, log, requireClean = requireCleanGit, signals = process, exit = process.exit }) {
@@ -107,7 +117,14 @@ export async function runBugFix({ ai, project, error, ask, check, execute, log, 
       parseAnswer(await ask(`The agent also wants to change ${entry.path}\n  Reason: ${entry.purpose}\nAllow? (y/n) `)).decision === 'yes';
     const fixed = await fixBug({ ai, project, error: text, diagnosis, failure, workspace, runTest, runChecks, approveFile, log, usage });
     if (!fixed.passed) return abandon('failed', fixed.reason, { diagnosis });
-    return finish('fixed', 'The new test and all checks pass. Review the changes with git diff.', { changed: workspace.changed(), diagnosis, undo: workspace.restore });
+    const changed = workspace.changed();
+    const question = reviewQuestion(project, diagnosis.test, changed);
+    for (let asks = 0; ; asks++) {
+      const { decision } = parseAnswer(await ask(question));
+      if (decision === 'yes') break;
+      if (decision === 'no' || asks >= MAX_REVISIONS) return abandon('rejected', 'The checks passed, but you did not keep the fix.', { diagnosis });
+    }
+    return finish('fixed', 'Fix approved. It is not committed yet.', { changed, diagnosis, undo: workspace.restore });
   } catch (problem) {
     return abandon('failed', problem.message);
   } finally {

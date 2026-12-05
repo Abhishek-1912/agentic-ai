@@ -54,7 +54,8 @@ error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─
 2. **Reproduce.** The model writes that one test file. Code runs only that test. It counts as reproduced when the test compiles, runs and fails, and, if the error names an exception or message, the failure shows it. Three attempts, then stop and report the diagnosis.
 3. **Approve.** The user sees the cause, the test and its failure, and answers `y`, `n`, or says what is wrong (back to step 1).
 4. **Fix.** The model rewrites the listed source files. The new test is frozen. Code runs the new test, then all four checks. Limit: 8 model turns. Another source file needs the user's permission.
-5. **End.** On success the test and fix stay, uncommitted. Otherwise the project is restored and the attempt is saved in `logs/`.
+5. **Review.** When every check passes, the user sees the diff and answers `y` to keep it or `n` to undo it (added 2026-12-05 at the user's request).
+6. **End.** An approved test and fix stay, uncommitted. Otherwise the project is restored and the attempt is saved in `logs/`.
 
 ## Rules enforced in code
 
