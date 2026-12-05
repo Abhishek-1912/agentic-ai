@@ -100,4 +100,11 @@ The others are `type-error` and `missing-dependency`. Leave out `--provider mock
 
 ## Results
 
-The three practice failures end `FIXED` with the scripted mock model, real Maven and frontend commands, and logs saved from those commands. A separate review found that a missing local tool was treated as a real failure; fixed, with a test. Not yet tried: a real failed run on GitHub, and a live model.
+The three practice failures end `FIXED` with the scripted mock model, real Maven and frontend commands, and logs saved from those commands. A separate review found that a missing local tool was treated as a real failure; fixed, with a test. 
+Live run with Groq (`openai/gpt-oss-120b`) on a real failed GitHub run, one attempt, [log](examples/compile-error/groq-run.log):
+
+| Failure | Result | Model turns (diagnose + fix) | Tokens in / out |
+|---|---|---|---|
+| Java compile error (`findEvery()`) | fixed, both approvals given | 3 + 2 | 8043 / 534 |
+
+The compile error was introduced on purpose on a practice branch. The agent read the failed run with `gh`, reproduced it locally, and after the fix was committed and pushed, the next GitHub run passed. This is a single run of an easy failure. A type error and a missing dependency have not been tried with a live model.
