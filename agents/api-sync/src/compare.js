@@ -46,6 +46,8 @@ export function roles(api) {
   return found;
 }
 
+const jackson = (field) => (field?.annotations ?? []).filter((a) => named(a)?.startsWith('Json')).join(' ');
+
 const unboxed = (type) => Object.keys(BOXED).find((p) => BOXED[p] === type) ?? type;
 const limits = (field) => field.annotations.filter((a) => ['Size', 'Min', 'Max', 'DecimalMin', 'DecimalMax', 'Pattern', 'Email', 'Positive', 'PositiveOrZero'].includes(named(a))).join(' ');
 
@@ -53,7 +55,10 @@ function fieldChanges(record, role, before, after, records) {
   const received = role !== 'request';
   const sent = role !== 'response';
   const out = [];
-  const add = (kind, field, severity, text, extra = {}) => out.push({ kind, severity, record, field, role, text: `${record}.${field}: ${text}`, ...extra });
+  const add = (kind, field, severity, text, extra = {}) => {
+    const json = jackson(old.get(field)) || jackson(now.get(field)) ? { json: true } : {};
+    out.push({ kind, severity, record, field, role, text: `${record}.${field}: ${text}`, ...json, ...extra });
+  };
   const old = new Map(before.fields.map((f) => [f.name, f]));
   const now = new Map(after.fields.map((f) => [f.name, f]));
   const translatable = (type) => tsType(type, Object.fromEntries(Object.keys(records).map((n) => [n, n]))) !== null;
@@ -71,6 +76,9 @@ function fieldChanges(record, role, before, after, records) {
       add('field-added', f.name, severity, `added (${f.type})${note}`, { to: f.type });
       check(f);
       continue;
+    }
+    if (jackson(was) !== jackson(f)) {
+      add('json-annotation', f.name, 'breaking', `Jackson annotation changed from "${jackson(was) || 'none'}" to "${jackson(f) || 'none'}", so its name or presence in JSON may differ; update TypeScript by hand`);
     }
     if (unboxed(was.type) !== unboxed(f.type)) {
       add('field-retyped', f.name, 'breaking', `type changed from ${was.type} to ${f.type}`, { from: was.type, to: f.type });

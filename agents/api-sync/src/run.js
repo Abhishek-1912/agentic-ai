@@ -9,7 +9,7 @@ import { compare } from './compare.js';
 import { fixSync } from './fix.js';
 import { readApi } from './snapshot.js';
 import { applyEdits, buildEdits, drift, readMap } from './types.js';
-import { clientCalls, unmatched } from './urls.js';
+import { clientCalls, unjudged, unmatched } from './urls.js';
 import { TYPES, workspaceFor } from './workspace.js';
 
 // Ctrl+C, `kill`, and closing the terminal, with their usual exit codes.
@@ -30,7 +30,7 @@ const describeEdit = (e) => (e.action === 'remove' ? `  remove ${e.iface}.${e.fi
 
 export async function runSync({ ai, project, base = 'HEAD', reportOnly = false, ask, check, log, requireClean = requireCleanGit, signals = process, exit = process.exit }) {
   const usage = { input: 0, output: 0 };
-  const runCheck = check ?? ((endpoints) => checkFrontend({ project, endpoints }));
+  const runCheck = check ?? ((endpoints, unread) => checkFrontend({ project, endpoints, unread }));
   let workspace;
   const finish = (status, detail, extra = {}) => {
     const result = { status, detail, changed: [], usage, ...extra };
@@ -51,9 +51,9 @@ export async function runSync({ ai, project, base = 'HEAD', reportOnly = false, 
       exit(code);
     },
   ]);
-  const checked = async (endpoints) => {
+  const checked = async (endpoints, unread) => {
     log('step', { text: endpoints ? 'checking the frontend' : 'checking the frontend before any change' });
-    const result = await runCheck(endpoints);
+    const result = await runCheck(endpoints, unread);
     log('check', result);
     return result;
   };
@@ -65,10 +65,16 @@ export async function runSync({ ai, project, base = 'HEAD', reportOnly = false, 
     const changes = compare(before, after);
     const map = readMap(project);
     const source = readIfThere(project, TYPES);
-    const calls = clientCalls(readIfThere(project, CLIENT));
-    const stale = unmatched(calls.calls, after.endpoints);
+    const client = readIfThere(project, CLIENT);
+    const calls = clientCalls(client);
+    const stale = unmatched(calls.calls, after.endpoints, after.unread);
+    const unsure = [
+      ...calls.unchecked.map((line) => `client.ts:${line} could not check this URL.`),
+      ...unjudged(calls.calls, after.endpoints, after.unread).map((c) => `client.ts:${c.line} could not check ${c.method} ${c.url}: its controller was not fully read.`),
+      ...(client && !calls.calls.length && !calls.unchecked.length ? ['No request() or fetch() call was recognised in client.ts, so no URL was checked.'] : []),
+    ];
     const planned = await buildEdits({ after, changes, map, source, askNullable: async () => true });
-    const notes = [...planned.notes, ...calls.unchecked.map((line) => `client.ts:${line} could not check this URL.`), ...drift(before, source, map).map((n) => `already different: ${n}`)];
+    const notes = [...planned.notes, ...unsure, ...drift(before, source, map).map((n) => `already different: ${n}`)];
     log('report', { text: report(base, changes, stale, notes), changes });
     if (reportOnly) return finish('report', 'Report only: nothing was changed.');
     if (planned.edits.length === 0 && stale.length === 0) {
@@ -93,16 +99,17 @@ export async function runSync({ ai, project, base = 'HEAD', reportOnly = false, 
       const problems = workspace.writeTypes(updated.source);
       if (problems.length) return abandon('failed', problems.join('\n'));
     }
-    const first = await checked(after.endpoints);
+    const first = await checked(after.endpoints, after.unread);
     if (!first.passed) {
       const sentChanged = changes.some((c) => c.record && c.role !== 'response' && c.severity === 'breaking');
       for (const file of [...first.files, ...(sentChanged ? [CLIENT] : [])]) workspace.addFile({ path: file, action: 'edit' });
       const approveFile = async (entry) => parseAnswer(await ask(`The agent also wants to change ${entry.path}\n  Reason: ${entry.purpose}\nAllow? (y/n) `)).decision === 'yes';
-      const fixed = await fixSync({ ai, project, changes, first, workspace, check: () => checked(after.endpoints), approveFile, log, usage });
+      const fixed = await fixSync({ ai, project, changes, first, workspace, check: () => checked(after.endpoints, after.unread), approveFile, log, usage });
       if (!fixed.passed) return abandon('failed', fixed.reason);
     }
     const changed = workspace.changed();
-    const question = `All checks pass. Review the changes:\n\n${describeChanges(project, changed)}\n${KEEP_PROMPT}`;
+    const caveat = unsure.length ? ' Not every URL could be checked; see the notes above.' : '';
+    const question = `All checks pass.${caveat} Review the changes:\n\n${describeChanges(project, changed)}\n${KEEP_PROMPT}`;
     if (!(await approveChanges(ask, question))) return abandon('rejected', 'The checks passed, but you did not keep the changes.');
     return finish('synced', 'Changes approved. They are not committed yet.', { changed, undo: workspace.restore });
   } catch (problem) {

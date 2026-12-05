@@ -65,7 +65,7 @@ Leave out `--provider mock` to use the model in your `.env`. The second practice
 ## Rules enforced in code
 
 - The backend is only read. The model writes only existing files under `frontend/src`, and never `types.ts`.
-- Adding `any`, `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` is refused.
+- Adding `any`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `as unknown as` or `as never` is refused.
 - Existing tests cannot lose tests or assertions, or be skipped.
 - Nothing is written before you answer `y`; the frontend checks must already pass.
 - When Java does not say whether a field can be `null`, you are asked. Only a clear `n` means it cannot.
@@ -74,7 +74,9 @@ Leave out `--provider mock` to use the model in your `.env`. The second practice
 ## Limits
 
 - Reads records and `@RestController` mappings written like the sample app's. What it cannot read is reported.
-- A URL built in an unusual way in `client.ts` is reported as "could not check".
+- A URL or method built in an unusual way in `client.ts`, or one that may belong to a mapping the reader could not read, is reported as "could not check". If no call can be read, the result says URLs were not checked.
+- A field with a Jackson (`@Json...`) annotation is not written; a change to the annotation is reported as breaking. Class-level Jackson settings are not seen.
+- The build check writes into a temporary folder, so it cannot overwrite project files.
 - A change of meaning under the same name and type (euros to cents) cannot be seen.
 - `x!` can hide a new `null`; read the diff.
 - Running the checks runs generated code. The content filters are a safety net, not a sandbox.
@@ -94,3 +96,5 @@ Leave out `--provider mock` to use the model in your `.env`. The second practice
 Both practice changes pass end to end with the scripted mock model and the real frontend commands. No live model run yet.
 
 The first real run of the URL change failed: the model was told which URL had gone but not the new one. Fixed, with a test.
+
+A separate review of the finished branch found cases the agent got wrong without saying so, such as a skipped endpoint, a field written inside a nested type, and Windows line endings. Each was fixed with a test that failed first.

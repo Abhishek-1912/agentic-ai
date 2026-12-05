@@ -10,6 +10,7 @@ const MAX_FILES = 8;
 /** Ways of silencing the compiler instead of fixing what it found. */
 const ESCAPES = [
   [/@ts-(ignore|expect-error|nocheck)/g, 'a @ts- comment'],
+  [/\bas\s+(?:unknown\s+as\b|never\b)/g, 'a forced cast ("as unknown as" or "as never")'],
   [/:\s*any\b|\bas\s+any\b|<\s*any\b|\bany\s*\[\]|[,|&]\s*any\s*(?=[>,|&)\]])/g, 'the type "any"'],
 ];
 

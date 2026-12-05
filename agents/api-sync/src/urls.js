@@ -24,6 +24,16 @@ function callArgs(code, open) {
   return args;
 }
 
+/** The HTTP method of a call, or null when the options do not say it plainly. */
+function methodOf(options) {
+  if (!options) return 'GET';
+  if (!options.startsWith('{')) return null;
+  const parts = callArgs(options, 0);
+  if (parts.some((p) => p.startsWith('...') || p === 'method')) return null;
+  const method = parts.find((p) => /^method\s*:/.test(p));
+  return method ? (method.match(/^method\s*:\s*['"`](\w+)['"`]$/)?.[1].toUpperCase() ?? null) : 'GET';
+}
+
 export function clientCalls(source) {
   // Blank out comments but keep line numbers.
   const code = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, (m) => m.replace(/[^\n]/g, ' '));
@@ -41,7 +51,11 @@ export function clientCalls(source) {
       unchecked.push(line);
       continue;
     }
-    const method = options.match(/method\s*:\s*['"`](\w+)/)?.[1].toUpperCase() ?? 'GET';
+    const method = methodOf(options);
+    if (!method) {
+      unchecked.push(line);
+      continue;
+    }
     calls.push({ method, url: literal[2], line });
   }
   return { calls, unchecked };
@@ -60,7 +74,17 @@ function matches(call, endpoint) {
     && theirs.every((part, i) => /^\{.*\}$/.test(part) || part === mine[i]);
 }
 
-export const unmatched = (calls, endpoints) =>
-  calls
-    .filter((call) => !endpoints.some((e) => matches(call, e)))
+const under = (call, prefix) => {
+  const mine = segments(call.url);
+  return prefix.split('/').filter(Boolean).every((part, i) => /^\{.*\}$/.test(part) || part === mine[i]);
+};
+
+const missing = (calls, endpoints) => calls.filter((call) => !endpoints.some((e) => matches(call, e)));
+
+/** Calls that may belong to a mapping the Java reader did not understand. They cannot be judged. */
+export const unjudged = (calls, endpoints, unread = []) => missing(calls, endpoints).filter((call) => unread.some((p) => under(call, p)));
+
+export const unmatched = (calls, endpoints, unread = []) =>
+  missing(calls, endpoints)
+    .filter((call) => !unread.some((p) => under(call, p)))
     .map((call) => `client.ts:${call.line} ${call.method} ${call.url} has no matching controller mapping.`);

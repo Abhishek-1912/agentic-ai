@@ -19,27 +19,43 @@ export function readMap(project) {
 const OPENING = (name) => new RegExp(`^\\s*export\\s+interface\\s+${name}\\b`);
 const FIELD = /^(\s*)(readonly\s+)?(\w+)(\?)?:\s*([^;{]*?)\s*;?(\s*\/\/.*)?$/;
 
-/** Line numbers of an interface written one field per line, or null. */
+const split = (source) => source.split(/\r?\n/);
+
+/** The lines with comments and strings emptied, so that only real braces are counted. */
+function bare(lines) {
+  return lines.join('\n').replace(/\/\*[\s\S]*?\*\/|\/\/.*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => m.replace(/[^\n]/g, '')).split('\n');
+}
+
+/** Line numbers of an interface written one field per line, and of the lines that are its own fields, or null. */
 function block(lines, name) {
   const from = lines.findIndex((l) => OPENING(name).test(l));
   if (from < 0 || !/\{\s*(\/\/.*)?$/.test(lines[from])) return null;
-  const length = lines.slice(from + 1).findIndex((l) => /^\s*\}/.test(l));
-  return length < 0 ? null : { from, to: from + 1 + length };
+  const code = bare(lines);
+  const own = [];
+  for (let i = from, depth = 0; i < lines.length; i++) {
+    if (i > from && depth === 1) own.push(i);
+    depth += (code[i].match(/\{/g)?.length ?? 0) - (code[i].match(/\}/g)?.length ?? 0);
+    if (depth === 0) return /^\s*\}/.test(lines[i]) && i > from ? { from, to: i, own: own.filter((n) => n < i) } : null;
+  }
+  return null;
 }
 
-function fieldLines(lines, { from, to }) {
+function fieldLines(lines, { own }) {
   const found = new Map();
-  for (let i = from + 1; i < to; i++) {
+  for (const i of own) {
     const match = lines[i].match(FIELD);
     if (match) found.set(match[3], { at: i, match });
   }
   return found;
 }
 
+/** Whether the type of the field on line `at` carries on below it. */
+const runsOn = (lines, { at, match }) => !match[5] || /[|&<(,=]$/.test(match[5]) || /^\s*[|&]/.test(lines[at + 1] ?? '');
+
 export async function buildEdits({ after, changes, map, source, askNullable }) {
   const edits = [];
   const notes = [];
-  const lines = source.split('\n');
+  const lines = split(source);
   const note = (text) => notes.includes(text) || notes.push(text);
   for (const change of changes) {
     if (!['field-removed', 'field-added', 'field-retyped', 'field-nullability'].includes(change.kind)) continue;
@@ -52,6 +68,10 @@ export async function buildEdits({ after, changes, map, source, askNullable }) {
     }
     if (!lines.some((l) => OPENING(iface).test(l))) {
       note(`${change.record} maps to ${iface}, which types.ts does not declare.`);
+      continue;
+    }
+    if (change.json) {
+      note(`${change.record}.${change.field} has a Jackson annotation, so its JSON name is not certain; update ${iface} by hand.`);
       continue;
     }
     if (change.kind === 'field-removed') {
@@ -71,7 +91,7 @@ export async function buildEdits({ after, changes, map, source, askNullable }) {
 }
 
 export function applyEdits(source, edits) {
-  const lines = source.split('\n');
+  const lines = split(source);
   const problems = [];
   for (const { iface, field, action, type } of edits) {
     const range = block(lines, iface);
@@ -80,6 +100,10 @@ export function applyEdits(source, edits) {
       continue;
     }
     const existing = fieldLines(lines, range).get(field);
+    if (existing && runsOn(lines, existing)) {
+      problems.push(`${iface}.${field} is written over several lines in types.ts; update it by hand.`);
+      continue;
+    }
     if (action === 'remove') {
       if (existing) lines.splice(existing.at, 1);
       else problems.push(`${iface}.${field} was not found in types.ts.`);
@@ -91,12 +115,12 @@ export function applyEdits(source, edits) {
       lines.splice(range.to, 0, `${indent}${field}: ${type};`);
     } else problems.push(`${iface}.${field} was not found in types.ts.`);
   }
-  return { source: lines.join('\n'), problems };
+  return { source: lines.join(source.includes('\r\n') ? '\r\n' : '\n'), problems };
 }
 
 /** Differences that already exist. They are only reported. */
 export function drift(api, source, map) {
-  const lines = source.split('\n');
+  const lines = split(source);
   const used = roles(api);
   return Object.entries(map).flatMap(([record, iface]) => {
     const range = used.has(record) && block(lines, iface);
