@@ -1,6 +1,6 @@
 # Agent #4: API contract sync (design)
 
-Date: 2026-12-05. Status: waiting for approval.
+Date: 2026-12-05. Status: approved.
 
 ## Why
 
@@ -50,7 +50,7 @@ npm run agent:sync -- --report-only   # show what changed, change nothing
 
 1. **Start.** `frontend/` must have no uncommitted changes. The backend may: that is the usual case.
 2. **Compare (code).** Read every record and controller at `--base` and now. A record is a request if a controller takes it as `@RequestBody`, and a response if a controller returns it, directly or inside another response; other records are ignored. Report differences.
-3. **Report and approve.** Show the changes, severity, and what will be written. Ask about unknown nullability. `y` continues.
+3. **Report and approve.** The frontend checks must already pass. Show the changes, severity, and what will be written. Ask about unknown nullability. `y` continues.
 4. **Types (code).** Edit only the affected fields in `frontend/src/types.ts`; comments and other lines stay. Types are then frozen.
 5. **Find.** Run the type check, and check each URL in `api/client.ts` against the current controllers.
 6. **Fix (model, at most 10 turns).** It may edit only files with an error, `api/client.ts` when a URL or request changed, and, after asking, one more existing file.
