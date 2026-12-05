@@ -1,0 +1,15 @@
+diff --git a/sample-app/backend/pom.xml b/sample-app/backend/pom.xml
+index a342ea0..3d2d6de 100644
+--- a/sample-app/backend/pom.xml
++++ b/sample-app/backend/pom.xml
+@@ -30,10 +30,6 @@
+             <groupId>org.springframework.boot</groupId>
+             <artifactId>spring-boot-starter-data-jpa</artifactId>
+         </dependency>
+-        <dependency>
+-            <groupId>org.springframework.boot</groupId>
+-            <artifactId>spring-boot-starter-validation</artifactId>
+-        </dependency>
+         <dependency>
+             <groupId>org.flywaydb</groupId>
+             <artifactId>flyway-core</artifactId>

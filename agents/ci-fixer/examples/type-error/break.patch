@@ -1,0 +1,13 @@
+diff --git a/sample-app/frontend/src/components/RatingStars.tsx b/sample-app/frontend/src/components/RatingStars.tsx
+index 176ccb6..5a2e919 100644
+--- a/sample-app/frontend/src/components/RatingStars.tsx
++++ b/sample-app/frontend/src/components/RatingStars.tsx
+@@ -11,7 +11,7 @@ export function RatingStars({ rating, count }: Props) {
+   }
+   return (
+     <span className="rating" aria-label={`Rated ${rating.toFixed(1)} out of 5`}>
+-      <span aria-hidden="true">{stars(rating)}</span> {rating.toFixed(1)} ({count}{' '}
++      <span aria-hidden="true">{stars(rating)}</span> {rating.toFixd(1)} ({count}{' '}
+       {count === 1 ? 'review' : 'reviews'})
+     </span>
+   );
