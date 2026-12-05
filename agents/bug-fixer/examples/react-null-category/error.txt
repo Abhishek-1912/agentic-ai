@@ -1,0 +1,4 @@
+Opening the Categories tab crashes the page.
+
+TypeError: Cannot read properties of null (reading 'name')
+ ❯ src/components/CategoryPage.tsx:62:50

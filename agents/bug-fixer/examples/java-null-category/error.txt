@@ -1,0 +1,9 @@
+Opening the product list fails.
+
+2026-12-05T08:48:37.932+05:30 ERROR 87286 --- [shop-backend] [nio-8093-exec-1] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: java.lang.NullPointerException: Cannot invoke "com.example.shop.category.Category.getId()" because "cat" is null] with root cause
+
+java.lang.NullPointerException: Cannot invoke "com.example.shop.category.Category.getId()" because "cat" is null
+	at com.example.shop.product.ProductService.toResponse(ProductService.java:111) ~[classes/:na]
+	at com.example.shop.product.ProductService.list(ProductService.java:38) ~[classes/:na]
+	at com.example.shop.product.ProductService$$SpringCGLIB$$0.list(<generated>) ~[classes/:na]
+	at com.example.shop.product.ProductController.list(ProductController.java:30) ~[classes/:na]

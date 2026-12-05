@@ -1,0 +1,17 @@
+diff --git a/sample-app/backend/src/main/java/com/example/shop/product/ProductService.java b/sample-app/backend/src/main/java/com/example/shop/product/ProductService.java
+index 13ae462..62f4fc8 100644
+--- a/sample-app/backend/src/main/java/com/example/shop/product/ProductService.java
++++ b/sample-app/backend/src/main/java/com/example/shop/product/ProductService.java
+@@ -107,11 +107,8 @@ public class ProductService {
+ 
+     private ProductResponse toResponse(Product p) {
+         RatingSummary rating = reviewService.ratingSummary(p.getId());
+-        CategoryResponse categoryResponse = null;
+         Category cat = p.getCategory();
+-        if (cat != null) {
+-            categoryResponse = new CategoryResponse(cat.getId(), cat.getName());
+-        }
++        CategoryResponse categoryResponse = new CategoryResponse(cat.getId(), cat.getName());
+         return new ProductResponse(
+                 p.getId(),
+                 p.getName(),

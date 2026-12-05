@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { BadModelOutputError, ContextTooLargeError } from '../../shared/ai.js';
+import { approveChanges, describeChanges, KEEP_PROMPT } from '../../shared/review.js';
 import { compact } from './history.js';
 import { systemPrompt, taskPrompt } from './prompt.js';
 import { sourceFiles } from './targets.js';
@@ -14,7 +15,10 @@ export function snapshot(project) {
   return JSON.stringify(entries);
 }
 
-export async function runAgent({ ai, project, target, log, maxIterations = 10, execute }) {
+const STOP_SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
+
+/** `ask`, when given, must approve a green test file before it is kept. */
+export async function runAgent({ ai, project, target, log, maxIterations = 10, execute, ask, signals = process, exit = process.exit }) {
   const testFile = path.join(project, target.testPath);
   const original = existsSync(testFile) ? readFileSync(testFile, 'utf8') : null;
   const productionBefore = snapshot(project);
@@ -78,12 +82,30 @@ export async function runAgent({ ai, project, target, log, maxIterations = 10, e
     outcome = { status: 'error', detail: error.message };
   }
 
-  // A failed attempt must not leave a broken test in the project.
+  const restore = () => {
+    if (original === null) rmSync(testFile, { force: true });
+    else writeFileSync(testFile, original);
+  };
+
+  if (outcome.status === 'passed' && ask) {
+    // Until it is approved, stopping the run removes the file.
+    const handlers = Object.entries(STOP_SIGNALS).map(([signal, code]) => [signal, () => (restore(), exit(code))]);
+    for (const [signal, handler] of handlers) signals.once(signal, handler);
+    try {
+      const question = `${outcome.detail} Review the test file:\n\n${describeChanges(project, [target.testPath])}\n${KEEP_PROMPT}`;
+      if (!(await approveChanges(ask, question))) outcome = { status: 'rejected', detail: 'The tests passed, but you did not keep them.' };
+    } catch (error) {
+      outcome = { status: 'error', detail: error.message };
+    } finally {
+      for (const [signal, handler] of handlers) signals.removeListener(signal, handler);
+    }
+  }
+
+  // Only a passing, approved test stays in the project.
   let rejectedAttempt = null;
   if (outcome.status !== 'passed' && toolbox.state.written) {
     rejectedAttempt = toolbox.state.written;
-    if (original === null) rmSync(testFile, { force: true });
-    else writeFileSync(testFile, original);
+    restore();
   }
 
   const productionUnchanged = snapshot(project) === productionBefore;

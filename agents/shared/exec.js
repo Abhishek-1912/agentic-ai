@@ -21,7 +21,10 @@ export function runCommand({ file, args, cwd }, env = process.env) {
 
 export const clip = (text, max = 2200) => (text.length <= max ? text : `${text.slice(0, max)}\n…(truncated)`);
 
-export const cleanOutput = (output, project = '') => output.replace(/\x1b\[[0-9;]*m/g, '').replaceAll(`${project}/`, '');
+export function cleanOutput(output, project = '') {
+  const plain = output.replace(/\x1b\[[0-9;]*m/g, '');
+  return project ? plain.replaceAll(`${project}/`, '') : plain; // an empty project must not strip every slash
+}
 
 export function summarizeMaven(output) {
   const totals = [...output.matchAll(/Tests run: (\d+), Failures: \d+, Errors: \d+, Skipped: (\d+)\s*$/gm)].at(-1);

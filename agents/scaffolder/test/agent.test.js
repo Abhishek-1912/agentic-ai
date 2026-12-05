@@ -199,7 +199,7 @@ const widgetPlan = planOf(entry(WIDGET, 'edit'), entry(CATEGORY));
 const planning = [call('read_file', { path: WIDGET }), call('submit_plan', widgetPlan), call('submit_plan', widgetPlan)];
 const turnsForRun = [...planning, writing('class Widget { int changed; }'), writing('class Category {}')];
 
-function scaffold({ turns = turnsForRun, checks = [pass, pass], answers = ['y'], ...extra } = {}) {
+function scaffold({ turns = turnsForRun, checks = [pass, pass], answers = ['y', 'y'], ...extra } = {}) {
   const project = fakeProject();
   const widget = () => readFileSync(path.join(project, WIDGET), 'utf8');
   const original = widget();
@@ -236,7 +236,7 @@ test('noTerminalMeansNo', async () => {
 });
 
 test('changeRequestsGoBackToThePlanner', async () => {
-  const s = scaffold({ turns: [...planning, ...turnsForRun], answers: ['smaller please', 'y'] });
+  const s = scaffold({ turns: [...planning, ...turnsForRun], answers: ['smaller please', 'y', 'y'] });
   assert.equal((await s.run()).status, 'passed');
   assert.match(s.ai.requests[planning.length].messages[0].content, /smaller please/);
 });
@@ -297,7 +297,7 @@ test('savedPlanIsCheckedAndStillNeedsApproval', async () => {
   assert.equal((await bad.run()).status, 'failed');
   const good = scaffold({ plan: widgetPlan, turns: turnsForRun.slice(planning.length) });
   assert.equal((await good.run()).status, 'passed');
-  assert.equal(good.asked.length, 1);
+  assert.equal(good.asked.length, 2); // the plan, then the finished changes
 });
 
 test('mockModelDrivesAWholeRunWithOneFix', async () => {
@@ -307,4 +307,15 @@ test('mockModelDrivesAWholeRunWithOneFix', async () => {
   const result = await runScaffold({ ai, project: s.project, ticket: 'demo', log, requireClean: () => {}, signals: new EventEmitter(), ask: async () => 'y', check: async () => checks.shift() });
   assert.equal(result.status, 'passed');
   assert.deepEqual(result.changed, [MOCK_FILE]);
+});
+
+test('aPassingBuildIsKeptOnlyWhenTheChangesAreApproved', async () => {
+  const kept = scaffold();
+  assert.equal((await kept.run()).status, 'passed');
+  assert.match(kept.asked.at(-1), /Keep these changes/);
+  const dropped = scaffold({ answers: ['y', 'n'] });
+  const result = await dropped.run();
+  assert.equal(result.status, 'rejected');
+  assert.ok(Object.keys(result.rejectedAttempt).length > 0);
+  for (const file of Object.keys(result.rejectedAttempt)) assert.match(dropped.asked.at(-1), new RegExp(file.replace(/[.]/g, '\\.')));
 });

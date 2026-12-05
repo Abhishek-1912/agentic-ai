@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --test \"agents/**/*.test.js\"",
     "agent:test-writer": "node --env-file-if-exists=.env agents/test-writer/src/cli.js",
-    "agent:scaffold": "node --env-file-if-exists=.env agents/scaffolder/src/cli.js"
+    "agent:scaffold": "node --env-file-if-exists=.env agents/scaffolder/src/cli.js",
+    "agent:fix": "node --env-file-if-exists=.env agents/bug-fixer/src/cli.js"
   },
   "engines": {
     "node": ">=22"

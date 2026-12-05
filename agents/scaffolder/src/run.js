@@ -1,4 +1,5 @@
-// The whole pipeline: clean project → checks pass → plan → approve → build → check → fix.
+// The whole pipeline: clean project → checks pass → plan → approve → build → check → fix → approve the result.
+import { approveChanges, describeChanges, KEEP_PROMPT } from '../../shared/review.js';
 import { buildFiles } from './builder.js';
 import { formatPlan, parseAnswer } from './approval.js';
 import { unlistedCallers } from './callers.js';
@@ -71,11 +72,17 @@ export async function runScaffold({ ai, project, ticket, plan, planOnly = false,
         const fixed = await fixErrors({ ai, project, ticket, plan, workspace, failure: result, check: runChecks, approveFile, log, usage });
         result = { passed: fixed.passed, summary: fixed.reason };
       }
-      if (result.passed) return finish('passed', 'All checks pass. Review the changes with git diff.', { changed: workspace.changed() });
+      if (result.passed) {
+        const changed = workspace.changed();
+        if (await approveChanges(ask, `All checks pass. Review the changes:\n\n${describeChanges(project, changed)}\n${KEEP_PROMPT}`)) {
+          return finish('passed', 'Changes approved. They are not committed yet.', { changed });
+        }
+      }
 
       const attempt = workspace.attempt();
       workspace.restore();
-      return finish('failed', `${result.summary}\nThe project was restored.`, { rejectedAttempt: attempt });
+      const [status, why] = result.passed ? ['rejected', 'The checks passed, but you did not keep the changes.'] : ['failed', result.summary];
+      return finish(status, `${why}\nThe project was restored.`, { rejectedAttempt: attempt });
     } finally {
       for (const [signal, handler] of handlers) signals.removeListener(signal, handler);
     }

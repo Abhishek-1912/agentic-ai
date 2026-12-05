@@ -1,7 +1,7 @@
 // A compact list of the project's Java classes, so the builder never has to guess a package or a constructor.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { posix, walk } from '../../shared/paths.js';
+import { posix, walk } from './paths.js';
 
 const SOURCES = 'backend/src/main/java';
 const MAX_CHARS = 5000;
@@ -21,14 +21,18 @@ function describe(file) {
   return { full, detail: [declaration && squash(declaration), ...constructors].filter(Boolean).join('; ') };
 }
 
-export function classMap(project, { exclude, namesOnly = false } = {}) {
+/** Too long for `maxChars`: classes named in `relevantTo` keep their declaration, the rest are names only. */
+export function classMap(project, { exclude, namesOnly = false, maxChars = MAX_CHARS, relevantTo = '' } = {}) {
   const classes = walk(path.join(project, SOURCES))
     .filter((file) => file.endsWith('.java') && posix(path.relative(project, file)) !== exclude)
     .sort()
     .map(describe);
-  const render = (short) => classes.map((c) => (short || !c.detail ? `- ${c.full}` : `- ${c.full}: ${c.detail}`)).join('\n');
-  const full = render(namesOnly);
-  if (full.length <= MAX_CHARS) return full;
-  const names = render(true);
-  return names.length <= MAX_CHARS ? names : `${names.slice(0, MAX_CHARS)}\n…(list shortened)`;
+  const render = (detailed) => classes.map((c) => (c.detail && detailed(c) ? `- ${c.full}: ${c.detail}` : `- ${c.full}`)).join('\n');
+  const used = (c) => new RegExp(`\\b${c.full.split('.').pop()}\\b`).test(relevantTo);
+  for (const detailed of namesOnly ? [] : [() => true, used]) {
+    const text = render(detailed);
+    if (text.length <= maxChars) return text;
+  }
+  const names = render(() => false);
+  return names.length <= maxChars ? names : `${names.slice(0, maxChars)}\n…(list shortened)`;
 }

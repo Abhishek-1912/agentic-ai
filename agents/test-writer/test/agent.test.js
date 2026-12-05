@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { BadModelOutputError, createAI } from '../../shared/ai.js';
@@ -103,4 +104,31 @@ test('history is compacted without losing the task or the latest test file', () 
   assert.equal(small[3].toolCalls[0].args.content, 'LATEST');
   assert.equal(small.length, messages.length);
   assert.equal(messages[2].content, big, 'the original history is not modified');
+});
+
+test('a green test file is shown and kept only when approved', async () => {
+  const asked = [];
+  const kept = setup([write, run], [mavenPass]);
+  const yes = await runAgent({ ...kept, ask: async (q) => (asked.push(q), 'y') });
+  assert.equal(yes.status, 'passed');
+  assert.match(asked[0], /Keep these changes/);
+  assert.match(asked[0], /\+class MathServiceTest/);
+  assert.ok(existsSync(kept.testFile));
+
+  const dropped = setup([write, run], [mavenPass]);
+  const no = await runAgent({ ...dropped, ask: async () => 'n' });
+  assert.equal(no.status, 'rejected');
+  assert.equal(existsSync(dropped.testFile), false);
+  assert.ok(no.rejectedAttempt.includes('MathServiceTest'));
+});
+
+test('Ctrl+C at the review question removes the unapproved test', async () => {
+  const s = setup([write, run], [mavenPass]);
+  const signals = new EventEmitter();
+  const codes = [];
+  let there;
+  await runAgent({ ...s, signals, exit: (code) => (codes.push(code), (there = existsSync(s.testFile))), ask: async () => (signals.emit('SIGINT'), 'n') });
+  assert.deepEqual(codes, [130]);
+  assert.equal(there, false);
+  assert.equal(signals.listenerCount('SIGINT'), 0);
 });

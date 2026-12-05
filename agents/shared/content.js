@@ -3,8 +3,8 @@
 // Running generated code means running generated code, so block the obvious escape hatches.
 // This is a safety net, not a sandbox.
 const FORBIDDEN = {
-  java: [/Runtime\s*\.\s*getRuntime/, /ProcessBuilder/, /System\s*\.\s*(getenv|exit)/, /java\.nio\.file/, /java\.io\.File/, /java\.net\./],
-  react: [/child_process/, /process\s*\.\s*(env|exit|binding)/, /from\s+['"](node:|fs['"/])/, /\brequire\s*\(/, /\beval\s*\(/, /new\s+Function\s*\(/, /import\s*\(\s*['"](node:|fs)/],
+  java: [/Runtime\s*\.\s*getRuntime/, /ProcessBuilder/, /System\s*\.\s*(getenv|exit)/, /java\.nio\.file/, /java\.io\.File/, /java\.io\.\*/, /\b(FileReader|FileWriter|FileInputStream|FileOutputStream|RandomAccessFile)\b/, /java\.net\./],
+  react: [/child_process/, /process\s*\.\s*(env|exit|binding)/, /from\s+['"](node:|fs['"/])/, /\brequire\s*\(/, /\beval\s*\(/, /new\s+Function\s*\(/, /import\s*\(\s*['"](node:|fs)/, /\bfetch\s*\(\s*[`'"](https?:)?\/\//],
   // H2 can run Java and read or write files from SQL. Match single words anywhere (comments and strings
   // included), because SQL lets comments stand between keywords. IMMEDIATE blocks statements built from strings.
   sql: [/\b(ALIAS|TRIGGER|AGGREGATE|RUNSCRIPT|SCRIPT|BACKUP|LINKED|LINK_SCHEMA|IMMEDIATE)\b|\bFILE_\w+|\bCSV(READ|WRITE)\b|\$\$/i],

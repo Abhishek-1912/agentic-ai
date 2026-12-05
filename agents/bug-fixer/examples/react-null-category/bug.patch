@@ -1,0 +1,13 @@
+diff --git a/sample-app/frontend/src/components/CategoryPage.tsx b/sample-app/frontend/src/components/CategoryPage.tsx
+index 2546ebd..0363510 100644
+--- a/sample-app/frontend/src/components/CategoryPage.tsx
++++ b/sample-app/frontend/src/components/CategoryPage.tsx
+@@ -59,7 +59,7 @@ export function CategoryPage() {
+       <ul>
+         {products.map((p) => (
+           <li key={p.id}>
+-            {p.name} – {p.category?.name ?? 'Uncategorized'}
++            {p.name} – {(p.category as Category).name}
+           </li>
+         ))}
+       </ul>
