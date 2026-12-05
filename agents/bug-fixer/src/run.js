@@ -80,10 +80,11 @@ export async function runBugFix({ ai, project, error, ask, check, execute, log, 
     let diagnosis;
     let failure;
     let feedback;
+    let previousTest;
     for (let revision = 0; ; revision++) {
       diagnosis = await diagnose({ ai, project, error: text, trace, previous: diagnosis, feedback, log, usage });
       workspace = workspaceFor(project, diagnosis.test);
-      const proof = await reproduce({ ai, project, error: text, trace, diagnosis, workspace, execute, log, usage });
+      const proof = await reproduce({ ai, project, error: text, trace, diagnosis, workspace, execute, log, usage, previousTest, feedback });
       if (!proof.reproduced) return abandon('not-reproduced', `Could not reproduce the bug in a test.\nCause found: ${diagnosis.cause}\nLast attempt: ${proof.failure}`, { diagnosis });
       failure = proof.failure;
       log('diagnosis', { text: describe(project, diagnosis, failure), diagnosis });
@@ -92,6 +93,8 @@ export async function runBugFix({ ai, project, error, ask, check, execute, log, 
       if (answer.decision === 'yes') break;
       if (answer.decision === 'no' || revision >= MAX_REVISIONS) return abandon('rejected', 'Not approved.', { diagnosis });
       feedback = answer.feedback;
+      previousTest = readFileSync(path.join(project, diagnosis.test), 'utf8');
+      log('note', { text: 'Taking your answer as a comment: diagnosing and writing the test again. (To approve, answer y.)' });
       workspace.restore();
     }
 

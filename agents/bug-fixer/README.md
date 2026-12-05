@@ -37,6 +37,8 @@ npm run agent:fix -- --error agents/bug-fixer/examples/java-null-category/error.
 
 Leave out `--provider mock` to use the model in your `.env`. The React bug is in `examples/react-null-category`.
 
+At **Fix this bug?** answer `y` or `n`. Any other text is taken as a comment: the agent diagnoses again and rewrites the test with your comment.
+
 ## How it works
 
 ```
@@ -49,7 +51,7 @@ error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─
 |---|---|
 | `src/trace.js` | picks the exception and project lines out of the error, without a model |
 | `src/diagnose.js` | reads only; submits cause, files and the new test's path |
-| `src/reproduce.js` | writes one test and judges whether it really shows the bug |
+| `src/reproduce.js` | writes one test (told how the project's classes are declared) and judges whether it really shows the bug |
 | `src/fix.js` | changes the source until everything passes |
 | `src/run.js` | the pipeline, approval and rollback |
 
@@ -86,4 +88,20 @@ error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─
 
 ## Results
 
-Both practice bugs pass end to end with the scripted mock model, which only shows the pipeline works. No live model run yet.
+Both practice bugs pass end to end with the scripted mock model, which only shows the pipeline works.
+
+### Live runs with Groq (`openai/gpt-oss-120b`, free tier), Java practice bug
+
+No live run has reached a finished fix yet.
+
+| Run | What happened |
+|---|---|
+| 1 | Correct cause. The first test did not compile; the second reproduced the bug and reached the approval question. A line of code typed there was taken as a comment, and all 3 new attempts failed to compile. Project restored. 17.4k tokens in, 3.6k out. [Log](examples/java-null-category/groq-run-1.log) |
+| 2 | Stopped at the first request: Groq's daily token limit was used up. |
+
+What run 1 showed, now fixed with tests but **not yet re-run live**:
+
+| Problem | Fix |
+|---|---|
+| The test writer guessed `getName()` on a record and missed an import, because it only saw the files being fixed | It now gets a list of the project's classes with their declarations (shared with agent #2) |
+| A comment at the approval question reached only the diagnosis, and the accepted test was thrown away | The test writer now gets the comment and its earlier test, and the terminal says the answer was taken as a comment |

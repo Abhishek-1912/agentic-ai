@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAI } from '../../shared/ai.js';
 import { buildFiles } from '../src/builder.js';
-import { classMap } from '../src/class-map.js';
+import { classMap } from '../../shared/class-map.js';
 import { createWorkspace } from '../src/workspace.js';
 import { call, entry, fakeProject, JAVA, planOf } from './helpers.js';
 

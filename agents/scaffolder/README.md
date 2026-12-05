@@ -37,7 +37,7 @@ ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. 
 | `src/plan-rules.js` | what a plan may touch |
 | `src/workspace.js` | the only way to write; rules and undo |
 | `src/builder.js` | one file per fresh, small conversation |
-| `src/class-map.js` | lists the project's Java classes for each Java file |
+| `../shared/class-map.js` | lists the project's Java classes for each Java file |
 | `src/verify.js` | `mvn test`, Vitest, type check, build |
 | `src/fixer.js` | the fix loop |
 

@@ -7,7 +7,7 @@ import { estimateTokens } from '../../shared/history.js';
 import { resolveInside } from '../../shared/paths.js';
 import { schema, text } from '../../shared/read-tools.js';
 import { createChat, toolResult } from './chat.js';
-import { classMap } from './class-map.js';
+import { classMap } from '../../shared/class-map.js';
 
 const ATTEMPTS = 3;
 const EXAMPLE_SIZES = [4000, 2000];

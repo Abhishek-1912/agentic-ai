@@ -2,6 +2,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { createChat, toolResult } from '../../shared/chat.js';
+import { classMap } from '../../shared/class-map.js';
 import { countAssertions, countTests } from '../../shared/content.js';
 import { cleanOutput, clip, summarizeMaven, summarizeVitest } from '../../shared/exec.js';
 import { isTestFile, posix, walk } from '../../shared/paths.js';
@@ -66,13 +67,26 @@ function typeErrorInTest(target, run) {
   return cleanOutput(run.output).split('\n').filter((line) => line.startsWith(`${relative}(`)).join('\n');
 }
 
-export async function reproduce({ ai, project, error, trace, diagnosis, workspace, execute, log, usage }) {
+/** Without this the model guesses how classes it was not shown are declared, and the test does not compile. */
+function javaClasses(project, budget, relevantTo) {
+  const list = classMap(project, { maxChars: Math.min(5000, budget * 0.2), relevantTo });
+  return list && `Project classes (full name: how it is declared and constructed). Use these packages and constructors. A record component is read as name(), not getName():\n${list}`;
+}
+
+export async function reproduce({ ai, project, error, trace, diagnosis, workspace, execute, log, usage, previousTest, feedback }) {
   const target = testTarget(diagnosis.test);
   const budget = charBudget(ai);
-  const sources = showFiles(project, diagnosis.files, budget * 0.35, [...trace.locations, ...diagnosis.evidence]);
+  const java = target.kind === 'java';
+  // The class list takes some of the room the sources would otherwise get.
+  const sources = showFiles(project, diagnosis.files, budget * (java ? 0.25 : 0.35), [...trace.locations, ...diagnosis.evidence]);
+  const classes = java && javaClasses(project, budget, `${error}\n${sources}`);
+  // After a comment from the user, the accepted test replaces the example: it already compiles and fails correctly.
+  const earlier = previousTest
+    ? `Your previous test, which already failed for the right reason:\n${clip(previousTest, Math.min(8000, budget * 0.15))}\n\nThe user commented on it: ${clip(feedback ?? '', 500)}\nKeep what works and change only what the comment needs.`
+    : exampleTest(project, target);
   const messages = [{
     role: 'user',
-    content: [`Error:\n${trimError(error, Math.min(6000, budget * 0.12))}`, `Cause: ${clip(diagnosis.cause, 600)}`, `Source with the bug:\n${sources}`, exampleTest(project, target), `Write the new test file: ${diagnosis.test}`].filter(Boolean).join('\n\n'),
+    content: [`Error:\n${trimError(error, Math.min(6000, budget * 0.12))}`, `Cause: ${clip(diagnosis.cause, 600)}`, `Source with the bug:\n${sources}`, classes, earlier, `Write the new test file: ${diagnosis.test}`].filter(Boolean).join('\n\n'),
   }];
   const turn = createChat(ai, log, usage);
   let attempts = 0;
