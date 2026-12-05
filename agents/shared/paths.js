@@ -1,5 +1,5 @@
 // Path rules shared by every agent: stay inside the project, never touch secrets or build output.
-import { existsSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 export class GuardrailError extends Error {}
@@ -33,3 +33,16 @@ export function resolveInside(root, requested) {
   if (HIDDEN.test(relative)) throw new GuardrailError(`"${requested}" is off limits (secrets or build output).`);
   return { full: real, relative: relative || '.' };
 }
+
+/** True only if the file exists with exactly this spelling (macOS file names ignore case). */
+export function existsExactly(project, relative) {
+  let folder = project;
+  for (const part of relative.split('/')) {
+    if (!existsSync(folder) || !statSync(folder).isDirectory() || !readdirSync(folder).includes(part)) return false;
+    folder = path.join(folder, part);
+  }
+  return statSync(folder).isFile();
+}
+
+export const isTestFile = (file) => /^backend\/src\/test\/|(^|\/)__tests__\/|\.(test|spec)\.tsx?$/i.test(file);
+export const isProtected = (file) => /(^|\/)(test-setup\.tsx?|[^/]*\.d\.ts)$/i.test(file);

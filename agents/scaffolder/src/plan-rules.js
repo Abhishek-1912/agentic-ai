@@ -1,16 +1,15 @@
 // What a plan is allowed to touch. Checked before the user sees it, and again for any file requested later.
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { resolveInside } from '../../shared/paths.js';
+import { existsExactly, isProtected, isTestFile, resolveInside } from '../../shared/paths.js';
 
 export const MAX_FILES = 20;
 const MAX_READS = 3;
 const MIGRATIONS = 'backend/src/main/resources/db/migration';
 const ROOTS = ['backend/src/main/java', MIGRATIONS, 'backend/src/test/java', 'frontend/src'];
 const EXTENSIONS = ['.java', '.sql', '.ts', '.tsx', '.css'];
-const PROTECTED = /(^|\/)(test-setup\.tsx?|[^/]*\.d\.ts)$/i;
 
-export const isTestFile = (file) => /^backend\/src\/test\/|(^|\/)__tests__\/|\.(test|spec)\.tsx?$/i.test(file);
+export { isTestFile };
 export const isMigration = (file) => file.startsWith(`${MIGRATIONS}/`);
 
 const version = (file) => Number(path.posix.basename(file).match(/^V(\d+)__\w+\.sql$/)?.[1] ?? NaN);
@@ -19,16 +18,6 @@ function latestVersion(project) {
   const dir = path.join(project, MIGRATIONS);
   const versions = existsSync(dir) ? readdirSync(dir).map(version).filter(Number.isFinite) : [];
   return Math.max(0, ...versions);
-}
-
-/** True only if the file exists with exactly this spelling (macOS file names ignore case). */
-function existsExactly(project, relative) {
-  let folder = project;
-  for (const part of relative.split('/')) {
-    if (!existsSync(folder) || !statSync(folder).isDirectory() || !readdirSync(folder).includes(part)) return false;
-    folder = path.join(folder, part);
-  }
-  return statSync(folder).isFile();
 }
 
 function readable(project, file, earlier) {
@@ -52,7 +41,7 @@ export function validateEntry(project, entry, earlier = new Set()) {
     return [`${file}: ${error.message}`];
   }
   if (!ROOTS.some((root) => file.startsWith(`${root}/`))) say(`only files under ${ROOTS.join(', ')} can be written.`);
-  if (PROTECTED.test(file)) say('this is a configuration file and cannot be changed.');
+  if (isProtected(file)) say('this is a configuration file and cannot be changed.');
   if (!EXTENSIONS.includes(path.posix.extname(file))) say(`file type not allowed (use ${EXTENSIONS.join(' ')}).`);
   if (entry.action !== 'create' && entry.action !== 'edit') say('action must be create or edit.');
   else if (entry.action === 'create' && existsSync(path.join(project, file))) say('already exists; use edit.');
