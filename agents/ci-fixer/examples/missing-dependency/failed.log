@@ -1,0 +1,116 @@
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] COMPILATION ERROR : 
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryController.java:[3,26] package jakarta.validation does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[3,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[4,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductController.java:[4,26] package jakarta.validation does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[3,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[4,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[5,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[6,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[7,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[8,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[3,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[4,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[5,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[6,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewController.java:[3,26] package jakarta.validation does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[8,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[8,20] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryController.java:[33,37] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[13,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[13,20] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[14,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[15,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[15,19] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[16,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[16,18] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[17,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductController.java:[40,36] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductController.java:[45,59] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[9,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[9,20] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[10,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[10,18] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[11,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewController.java:[31,62] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [INFO] BUILD FAILURE
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:compile (default-compile) on project shop-backend: Compilation failure: Compilation failure: 
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryController.java:[3,26] package jakarta.validation does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[3,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[4,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductController.java:[4,26] package jakarta.validation does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[3,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[4,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[5,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[6,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[7,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[8,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[3,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[4,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[5,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[6,38] package jakarta.validation.constraints does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewController.java:[3,26] package jakarta.validation does not exist
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[8,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class NotBlank
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.category.CategoryRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryRequest.java:[8,20] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Size
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.category.CategoryRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryController.java:[33,37] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Valid
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.category.CategoryController
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[13,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class NotBlank
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[13,20] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Size
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[14,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Size
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[15,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class NotNull
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[15,19] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class DecimalMin
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[16,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Min
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[16,18] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Max
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductRequest.java:[17,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Min
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductController.java:[40,36] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Valid
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductController
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/product/ProductController.java:[45,59] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Valid
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.product.ProductController
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[9,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class NotBlank
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.review.ReviewRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[9,20] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Size
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.review.ReviewRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[10,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Min
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.review.ReviewRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[10,18] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Max
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.review.ReviewRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewRequest.java:[11,10] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Size
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.review.ReviewRequest
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/review/ReviewController.java:[31,62] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   class Valid
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: class com.example.shop.review.ReviewController
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] -> [Help 1]
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] 
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] 
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] For more information about the errors and possible solutions, please read the following articles:
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
