@@ -117,4 +117,12 @@ Both runs report one change that is not counted as a difference: the date on Spr
 
 A separate review found that the end of a failed app's log was cut off, that a test stayed editable after it compiled again, and that a web setting could publish the configuration file; all fixed, with tests. It also showed that a change in how dates are written was hidden, which is how the error-page change above was found.
 
-It has not been tried with a live model yet. The upgraded sample app is not committed to this repository.
+Live run of the practice case with Groq (`openai/gpt-oss-120b`), one attempt, run by hand on a practice branch, [log](examples/mock-bean/groq-run.log):
+
+| Failure left after the rules | Result | Model turns | Tokens in / out |
+|---|---|---|---|
+| `@MockBean` does not compile | upgraded; all checks passed, 10 of 10 requests answered as before | 2 | 3265 / 293 |
+
+The model rewrote the import and the annotation to `@MockitoBean` and changed nothing else. This is an easy case and a single run: the answer was in the migration note the agent gave it, so it shows the pipeline working with a real model, not the model working out Spring Boot 4 by itself.
+
+The upgraded sample app is not committed to this repository.
