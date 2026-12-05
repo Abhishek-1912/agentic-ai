@@ -52,5 +52,5 @@ class WidgetBugTest {
 
 export const diagnosis = { cause: 'Widget does not check null.', evidence: [{ file: WIDGET, line: 12 }], files: [WIDGET], test: NEW_TEST };
 
-export const mavenFail = { exitCode: 1, output: 'java.lang.NullPointerException: boom\n[INFO] Results:\n[ERROR] Errors:\n[ERROR]   WidgetBugTest.shows:5 » NullPointer boom\n[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0\n' };
+export const mavenFail = { exitCode: 1, output: '[ERROR] com.acme.WidgetBugTest.shows -- Time elapsed: 0.1 s <<< ERROR!\njava.lang.NullPointerException: boom\n\tat com.acme.Widget.go(Widget.java:12)\n\n[INFO] Results:\n[ERROR] Errors:\n[ERROR]   WidgetBugTest.shows:5 » NullPointer boom\n[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0\n' };
 export const mavenPass = { exitCode: 0, output: '[INFO] Results:\n[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0\n' };

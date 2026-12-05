@@ -55,7 +55,7 @@ error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─
 
 ## Rules enforced in code
 
-- A test counts only if it compiles, runs, fails and mentions the exception from the error.
+- A test counts only if it compiles, runs, and its failure (not just its name or the log) shows the exception from the error.
 - No source file is written before you answer `y`.
 - A fix that passes every check is still undone unless you approve its diff.
 - The new test is frozen after approval. Existing tests cannot be written at all.
@@ -68,6 +68,10 @@ error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─
 - The new test runs generated code **before** you approve. The content filters are a safety net, not a sandbox.
 - A passing test shows this error is gone, not that the fix is the best one. Read the diff.
 - One bug per run. It fixes existing files only.
+- The exception name is compared, not the message. A different failure of the same type would pass, so read the test before approving.
+- Under a token limit, very large files are shown as excerpts and may be too big to rewrite.
+- A new test could declare a Spring `@Configuration` or `@ControllerAdvice` that affects other tests. Check for that when you approve.
+- A bug caused by a wrong TypeScript type needs a cast in the test, because the test must type-check before the fix.
 
 ## Design choices (interview talking points)
 

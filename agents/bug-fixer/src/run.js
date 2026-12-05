@@ -7,6 +7,7 @@ import { clip } from '../../shared/exec.js';
 import { approveChanges, KEEP_PROMPT } from '../../shared/review.js';
 import { buildCommand } from '../../shared/single-test.js';
 import { requireCleanGit } from '../../shared/workspace.js';
+import { trimError } from './context.js';
 import { diagnose } from './diagnose.js';
 import { fixBug } from './fix.js';
 import { reproduce, summarizeRun } from './reproduce.js';
@@ -14,19 +15,12 @@ import { testTarget } from './rules.js';
 import { readTrace } from './trace.js';
 import { workspaceFor } from './workspace.js';
 
+export { trimError };
+
 const MAX_REVISIONS = 5;
-const MAX_ERROR = 6000;
 const MAX_DIFF = 8000;
 // Ctrl+C, `kill`, and closing the terminal, with their usual exit codes.
 const STOP_SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
-
-/** Long traces are mostly framework frames: keep the start and every root cause. */
-export function trimError(text) {
-  if (text.length <= MAX_ERROR) return text;
-  const lines = text.split('\n');
-  const causes = lines.flatMap((line, i) => (/^\s*Caused by:/.test(line) ? lines.slice(i, i + 4) : [])).join('\n').slice(0, 2500);
-  return `${text.slice(0, MAX_ERROR - causes.length - 20)}\n…(shortened)\n${causes}`;
-}
 
 function describe(project, d, failure) {
   const evidence = d.evidence.map((e) => `  ${e.file}:${e.line}`).join('\n');
@@ -82,7 +76,7 @@ export async function runBugFix({ ai, project, error, ask, check, execute, log, 
     if (!(await runChecks()).passed) log('note', { text: 'Checks already fail before any change; the bug may be the reason. Success still needs all of them green.' });
 
     const text = trimError(error);
-    const trace = readTrace(project, text);
+    const trace = readTrace(project, error); // the whole error: frames can sit deep in it
     let diagnosis;
     let failure;
     let feedback;
@@ -116,7 +110,7 @@ export async function runBugFix({ ai, project, error, ask, check, execute, log, 
     };
     const approveFile = async (entry) =>
       parseAnswer(await ask(`The agent also wants to change ${entry.path}\n  Reason: ${entry.purpose}\nAllow? (y/n) `)).decision === 'yes';
-    const fixed = await fixBug({ ai, project, error: text, diagnosis, failure, workspace, runTest, runChecks, approveFile, log, usage });
+    const fixed = await fixBug({ ai, project, error: text, trace, diagnosis, failure, workspace, runTest, runChecks, approveFile, log, usage });
     if (!fixed.passed) return abandon('failed', fixed.reason, { diagnosis });
     const changed = workspace.changed();
     const question = reviewQuestion(project, diagnosis.test, changed);

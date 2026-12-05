@@ -7,6 +7,7 @@ import { cleanOutput, clip, summarizeMaven, summarizeVitest } from '../../shared
 import { isTestFile, posix, walk } from '../../shared/paths.js';
 import { schema, text } from '../../shared/read-tools.js';
 import { buildCommand, typecheckCommand } from '../../shared/single-test.js';
+import { charBudget, showFiles, trimError } from './context.js';
 import { testTarget } from './rules.js';
 
 const ATTEMPTS = 3;
@@ -27,6 +28,18 @@ export function summarizeRun(target, run, project = '') {
   return { ...result, clean, passed: run.exitCode === 0 && result.testsRun > 0 && result.skipped === 0 && !run.timedOut };
 }
 
+/** Only what the failure itself says. Test names, source excerpts and log lines also mention exceptions. */
+function failureText(target, output) {
+  const lines = output.split('\n');
+  if (target.kind === 'react') return lines.filter((l) => /^(?:Caused by: |Serialized Error: )?[\w.$]*(?:Error|Exception)\b/.test(l)).join('\n');
+  const found = [];
+  lines.forEach((line, i) => {
+    if (!/<<< (FAILURE|ERROR)!/.test(line)) return;
+    for (let n = i + 1; n < lines.length && !lines[n].startsWith('['); n++) if (!/^\s*at /.test(lines[n])) found.push(lines[n]);
+  });
+  return found.join('\n');
+}
+
 export function judge(target, run, trace, project = '') {
   const result = summarizeRun(target, run, project);
   const no = (why) => ({ reproduced: false, why: `${why}\n${clip(result.details, 1800)}` });
@@ -34,7 +47,7 @@ export function judge(target, run, trace, project = '') {
   if (result.testsRun === 0) return no('The test did not compile or run.');
   if (result.skipped > 0) return no('The test was skipped.');
   if (run.exitCode === 0) return no('The test passes, so it does not show the bug.');
-  if (trace.exception && !result.clean.includes(trace.exception)) return no(`The test fails for a different reason: the output never mentions ${trace.exception}.`);
+  if (trace.exception && !failureText(target, result.clean).includes(trace.exception)) return no(`The test fails for a different reason: the failure is not a ${trace.exception}.`);
   return { reproduced: true, why: clip(result.details, 1800) };
 }
 
@@ -45,7 +58,7 @@ function exampleTest(project, target) {
     .filter(({ file }) => isTestFile(file) && file !== target.testPath && /\.(java|tsx?)$/.test(file))
     .sort((a, b) => statSync(a.full).size - statSync(b.full).size)
     .find(({ full }) => statSync(full).size > 200) ?? null;
-  return found && `Example test (${found.file}):\n${clip(readFileSync(found.full, 'utf8'), 2000)}`;
+  return found && `Example test (${found.file}):\n${clip(readFileSync(found.full, 'utf8'), 1500)}`;
 }
 
 function typeErrorInTest(target, run) {
@@ -55,10 +68,11 @@ function typeErrorInTest(target, run) {
 
 export async function reproduce({ ai, project, error, trace, diagnosis, workspace, execute, log, usage }) {
   const target = testTarget(diagnosis.test);
-  const sources = diagnosis.files.map((file) => `--- ${file}\n${clip(readFileSync(path.join(project, file), 'utf8'), 3500)}`).join('\n');
+  const budget = charBudget(ai);
+  const sources = showFiles(project, diagnosis.files, budget * 0.35, [...trace.locations, ...diagnosis.evidence]);
   const messages = [{
     role: 'user',
-    content: [`Error:\n${error}`, `Cause: ${diagnosis.cause}`, `Source with the bug:\n${sources}`, exampleTest(project, target), `Write the new test file: ${diagnosis.test}`].filter(Boolean).join('\n\n'),
+    content: [`Error:\n${trimError(error, Math.min(6000, budget * 0.12))}`, `Cause: ${clip(diagnosis.cause, 600)}`, `Source with the bug:\n${sources}`, exampleTest(project, target), `Write the new test file: ${diagnosis.test}`].filter(Boolean).join('\n\n'),
   }];
   const turn = createChat(ai, log, usage);
   let attempts = 0;

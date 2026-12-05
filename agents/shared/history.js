@@ -3,20 +3,21 @@
 
 const ELIDED = '[removed to save tokens; call the tool again if you need it]';
 const OUTPUT_TOOLS = ['run_tests', 'run_checks'];
+const WRITE_TOOLS = ['write_file', 'write_test'];
 
 export const estimateTokens = (value) => Math.ceil(JSON.stringify(value).length / 4);
 
 export function compact(messages, maxTokens) {
   if (estimateTokens(messages) <= maxTokens) return messages;
   const copy = structuredClone(messages);
-  const lastWrite = copy.findLastIndex((m) => m.toolCalls?.some((c) => c.name === 'write_file'));
+  const lastWrite = copy.findLastIndex((m) => m.toolCalls?.some((c) => WRITE_TOOLS.includes(c.name)));
   const lastTurn = copy.findLastIndex((m) => m.role === 'assistant');
 
   const lastPlan = copy.findLastIndex((m) => m.toolCalls?.some((c) => c.name === 'submit_plan'));
 
   const shrinkers = [
     // 1. Old versions of written files: only the newest one matters.
-    (m, i) => i !== lastWrite && m.toolCalls?.forEach((c) => c.name === 'write_file' && (c.args.content = ELIDED)),
+    (m, i) => i !== lastWrite && m.toolCalls?.forEach((c) => WRITE_TOOLS.includes(c.name) && (c.args.content = ELIDED)),
     // Old free-text replies and rejected plans.
     (m, i) => i < lastTurn && m.role === 'assistant' && m.content?.length > ELIDED.length && (m.content = ELIDED),
     (m, i) => i !== lastPlan && m.toolCalls?.forEach((c) => c.name === 'submit_plan' && (c.args = { summary: ELIDED, files: [] })),

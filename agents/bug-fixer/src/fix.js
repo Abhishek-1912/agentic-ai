@@ -1,9 +1,8 @@
 // Step 4: change the source until the new test and every other check passes.
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { createChat, toolResult } from '../../shared/chat.js';
 import { clip } from '../../shared/exec.js';
 import { readTools, schema, text } from '../../shared/read-tools.js';
+import { charBudget, showFiles, trimError } from './context.js';
 
 const tools = (reading) => [
   ...reading.definitions,
@@ -19,13 +18,20 @@ Rewrite the source with write_file (always the complete file), then call run_che
 - The new test is frozen and existing tests cannot be changed.
 - If another source file truly must change, use request_file. No new libraries.`;
 
-export async function fixBug({ ai, project, error, diagnosis, failure, workspace, runTest, runChecks, approveFile, log, maxTurns = 8, usage }) {
+export async function fixBug({ ai, project, error, trace = { locations: [] }, diagnosis, failure, workspace, runTest, runChecks, approveFile, log, maxTurns = 8, usage }) {
   const reading = readTools(project);
-  const show = (file) => `--- ${file}\n${clip(readFileSync(path.join(project, file), 'utf8'), 3500)}`;
-  const messages = [{
-    role: 'user',
-    content: [`Error:\n${error}`, `Cause: ${diagnosis.cause}`, `Files you may change:\n${diagnosis.files.map(show).join('\n')}`, `New test (frozen):\n${show(diagnosis.test)}`, `It fails now:\n${failure}`].join('\n\n'),
-  }];
+  const budget = charBudget(ai);
+  const rewritten = new Set();
+  const focus = [...trace.locations, ...(diagnosis.evidence ?? [])];
+  const opening = () => [
+    `Error:\n${trimError(error, Math.min(6000, budget * 0.1))}`,
+    `Cause: ${clip(diagnosis.cause, 600)}`,
+    `Files you may change:\n${showFiles(project, diagnosis.files, budget * 0.35, focus, rewritten)}`,
+    `New test (frozen):\n${showFiles(project, [diagnosis.test], budget * 0.14)}`,
+    `It fails now:\n${clip(failure, 1200)}`,
+    'If a file is shown with lines omitted, read it before you rewrite it.',
+  ].join('\n\n');
+  const messages = [{ role: 'user', content: opening() }];
   const turn = createChat(ai, log, usage);
   let unchecked = false;
   const end = (passed, reason) => ({ passed, reason });
@@ -43,11 +49,16 @@ export async function fixBug({ ai, project, error, diagnosis, failure, workspace
       const problems = workspace.write(file, content);
       if (problems.length) return { content: `Rejected, nothing was written:\n- ${problems.join('\n- ')}`, isError: true };
       unchecked = true;
+      // Under a token limit, don't send the old copy too. Without one, history is left alone.
+      if (budget !== Infinity) {
+        rewritten.add(file);
+        messages[0] = { role: 'user', content: opening() };
+      }
       return { content: `Wrote ${file}. Call run_checks when ready.` };
     },
     async run_checks() {
       const result = await checkAll();
-      return { content: result.summary, passed: result.passed };
+      return { content: clip(result.summary, 1800), passed: result.passed };
     },
     async request_file({ path: file, reason }) {
       if (workspace.entries().some((f) => f.path === file)) return { content: `${file} is already in the list.` };
