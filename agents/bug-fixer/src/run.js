@@ -7,7 +7,7 @@ import { clip } from '../../shared/exec.js';
 import { approveChanges, KEEP_PROMPT } from '../../shared/review.js';
 import { buildCommand } from '../../shared/single-test.js';
 import { requireCleanGit } from '../../shared/workspace.js';
-import { trimError } from './context.js';
+import { trimError } from '../../shared/context.js';
 import { diagnose } from './diagnose.js';
 import { fixBug } from './fix.js';
 import { reproduce, summarizeRun } from './reproduce.js';

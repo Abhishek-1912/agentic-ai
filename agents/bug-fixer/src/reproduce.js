@@ -8,7 +8,7 @@ import { cleanOutput, clip, summarizeMaven, summarizeVitest } from '../../shared
 import { isTestFile, posix, walk } from '../../shared/paths.js';
 import { schema, text } from '../../shared/read-tools.js';
 import { buildCommand, typecheckCommand } from '../../shared/single-test.js';
-import { charBudget, showFiles, trimError } from './context.js';
+import { charBudget, showFiles, trimError } from '../../shared/context.js';
 import { testTarget } from './rules.js';
 
 const ATTEMPTS = 3;

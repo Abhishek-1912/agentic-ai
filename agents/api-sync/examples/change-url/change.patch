@@ -1,0 +1,13 @@
+diff --git a/sample-app/backend/src/main/java/com/example/shop/category/CategoryController.java b/sample-app/backend/src/main/java/com/example/shop/category/CategoryController.java
+index ce7e739..e326298 100644
+--- a/sample-app/backend/src/main/java/com/example/shop/category/CategoryController.java
++++ b/sample-app/backend/src/main/java/com/example/shop/category/CategoryController.java
+@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
+ 
+ /** REST controller for product categories. */
+ @RestController
+-@RequestMapping("/api/categories")
++@RequestMapping("/api/product-categories")
+ public class CategoryController {
+ 
+     private final CategoryService categoryService;

@@ -1,0 +1,13 @@
+diff --git a/sample-app/backend/src/main/java/com/example/shop/product/ProductResponse.java b/sample-app/backend/src/main/java/com/example/shop/product/ProductResponse.java
+index f3a2f8f..1b86959 100644
+--- a/sample-app/backend/src/main/java/com/example/shop/product/ProductResponse.java
++++ b/sample-app/backend/src/main/java/com/example/shop/product/ProductResponse.java
+@@ -11,7 +11,7 @@ public record ProductResponse(
+         BigDecimal price,
+         int discountPercent,
+         BigDecimal finalPrice,
+-        int stock,
++        int quantity,
+         boolean inStock,
+         double averageRating,
+         long reviewCount,

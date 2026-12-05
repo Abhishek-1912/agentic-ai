@@ -1,0 +1,33 @@
+
+▶ API contract sync
+  base:    HEAD
+  model:   groq (openai/gpt-oss-120b)
+
+Changes in the API since HEAD:
+  ❌ breaking ProductResponse.stock: removed
+  ⚠️  warning  ProductResponse.quantity: possibly renamed from stock
+  ✅ safe     ProductResponse.quantity: added (int)
+
+── checking the frontend before any change ──
+  ✅ PASSED: type check, frontend tests, build.
+
+── checking the frontend ──
+  ❌ FAILED: type check
+      src/components/ProductCard.tsx(30,40): error TS2551: Property 'stock' does not exist on type 'Product'. Did you mean 'inStock'?
+
+── fixing, turn 1/10 ──
+  🧠 model → write_file   [tokens in 1018, out 403]
+  🔧 write_file frontend/src/components/ProductCard.tsx
+
+── fixing, turn 2/10 ──
+  🧠 model → run_checks   [tokens in 1137, out 24]
+
+── checking the frontend ──
+  ✅ PASSED: type check, frontend tests, build, and URL check.
+  ✅ run_checks
+
+■ SYNCED: Changes approved. They are not committed yet.
+  changed:
+    frontend/src/types.ts
+    frontend/src/components/ProductCard.tsx
+  tokens: in 2155, out 427
