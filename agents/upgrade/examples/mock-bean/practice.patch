@@ -1,0 +1,33 @@
+diff --git a/sample-app/backend/src/test/java/com/example/shop/category/CategoryMockTest.java b/sample-app/backend/src/test/java/com/example/shop/category/CategoryMockTest.java
+new file mode 100644
+index 0000000..75ed8f5
+--- /dev/null
++++ b/sample-app/backend/src/test/java/com/example/shop/category/CategoryMockTest.java
+@@ -0,0 +1,27 @@
++package com.example.shop.category;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.mockito.Mockito.when;
++
++import java.util.List;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.test.mock.mockito.MockBean;
++
++@SpringBootTest
++class CategoryMockTest {
++
++    @MockBean
++    private CategoryRepository categoryRepository;
++
++    @Autowired
++    private CategoryService categoryService;
++
++    @Test
++    void listsWhatTheRepositoryReturns() {
++        when(categoryRepository.findAll()).thenReturn(List.of(new Category("Mocked")));
++
++        assertEquals("Mocked", categoryService.listAll().get(0).name());
++    }
++}

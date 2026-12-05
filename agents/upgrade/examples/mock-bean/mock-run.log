@@ -1,0 +1,50 @@
+
+▶ Upgrade agent
+  project: <copy>/sample-app
+  model:   mock (scripted)
+
+── testing the project as it is now ──
+
+── starting the old app and recording its answers ──
+
+Spring Boot 3.5.16 → 4.0.10
+
+  - Spring Boot 3.5.16 → 4.0.10
+  - spring-boot-starter-web → spring-boot-starter-webmvc (the old name is deprecated)
+  - flyway-core → spring-boot-starter-flyway (without it, migrations no longer run)
+  - add spring-boot-h2console (without it, /h2-console answers 404)
+  - add spring-boot-starter-webmvc-test and update the AutoConfigureMockMvc import in 1 test file(s)
+  - keep the old answer for a missing number or true/false field (Jackson 3 would reject it before validation)
+
+New libraries will be downloaded by Maven.
+
+── testing the upgraded project and comparing its answers ──
+  ❌ FAILED: backend tests
+      [ERROR] COMPILATION ERROR : 
+      [ERROR] backend/src/test/java/com/example/shop/category/CategoryMockTest.java:[10,50] package org.springframework.boot.test.mock.mockito does not exist
+      [ERROR] backend/src/test/java/com/example/shop/category/CategoryMockTest.java:[15,6] cannot find symbol
+      [ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:testCompile (default-testCompile) on project shop-backend: Compilation fail…
+      [ERROR]   symbol:   class MockBean
+      [ERROR]   location: class com.example.shop.category.CategoryMockTest
+
+── repairing, turn 1/10 ──
+  🧠 model → write_file   [tokens in 0, out 0]
+  🔧 write_file backend/src/test/java/com/example/shop/category/CategoryMockTest.java
+
+── repairing, turn 2/10 ──
+  🧠 model → run_checks   [tokens in 0, out 0]
+
+── testing the upgraded project and comparing its answers ──
+  ✅ The backend tests pass and all 10 requests were answered as before.
+  ✅ run_checks
+
+── running every backend and frontend check ──
+
+■ UPGRADED: Spring Boot 4.0.10. The backend tests pass and all 10 requests were answered as before.
+Nothing is committed: commit it yourself.
+  changed:
+    backend/pom.xml
+    backend/src/test/java/com/example/shop/category/CategoryApiTest.java
+    backend/src/main/resources/application.properties
+    backend/src/test/java/com/example/shop/category/CategoryMockTest.java
+  tokens: in 0, out 0
