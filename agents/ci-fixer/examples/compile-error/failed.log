@@ -1,0 +1,14 @@
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] COMPILATION ERROR : 
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryService.java:[22,34] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [INFO] BUILD FAILURE
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:compile (default-compile) on project shop-backend: Compilation failure
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] src/main/java/com/example/shop/category/CategoryService.java:[22,34] cannot find symbol
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   symbol:   method findEvery()
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR]   location: variable categoryRepository of type com.example.shop.category.CategoryRepository
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] -> [Help 1]
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] 
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] 
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] For more information about the errors and possible solutions, please read the following articles:
+backend	Tests	2026-12-05T10:00:00.0000000Z [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
