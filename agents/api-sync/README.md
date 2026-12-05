@@ -95,7 +95,7 @@ Leave out `--provider mock` to use the model in your `.env`. The second practice
 
 Both practice changes pass end to end with the scripted mock model and the real frontend commands.
 
-Live run with Groq (`openai/gpt-oss-120b`), one attempt, [log](examples/rename-field/groq-run.log):
+Live run with Groq (`openai/gpt-oss-120b`), one attempt, [log](examples/rename-field-groq-run.log):
 
 | Practice change | Result | Model turns | Tokens in / out |
 |---|---|---|---|
