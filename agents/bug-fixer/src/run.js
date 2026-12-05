@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseAnswer } from '../../shared/approval.js';
 import { clip } from '../../shared/exec.js';
+import { approveChanges, KEEP_PROMPT } from '../../shared/review.js';
 import { buildCommand } from '../../shared/single-test.js';
 import { requireCleanGit } from '../../shared/workspace.js';
 import { diagnose } from './diagnose.js';
@@ -43,7 +44,7 @@ function reviewQuestion(project, testPath, changed) {
   const sources = changed.filter((file) => file !== testPath);
   const diff = sources.length ? execFileSync('git', ['diff', '--no-color', '--relative', '--', ...sources], { cwd: project, encoding: 'utf8' }) : '';
   const shown = diff.length > MAX_DIFF ? `${diff.slice(0, MAX_DIFF)}\n…(diff cut off here; run "git diff" in another terminal to see all of it)` : diff;
-  return `All checks pass. Review the fix:\n\n${shown || '(no source file changed)'}\nNew test (shown above): ${testPath}\nThe changes are in your files now, so you can also open or run them.\nKeep these changes? (y = keep, n = undo) `;
+  return `All checks pass. Review the fix:\n\n${shown || '(no source file changed)'}\nNew test (shown above): ${testPath}\n${KEEP_PROMPT}`;
 }
 
 export async function runBugFix({ ai, project, error, ask, check, execute, log, requireClean = requireCleanGit, signals = process, exit = process.exit }) {
@@ -119,11 +120,7 @@ export async function runBugFix({ ai, project, error, ask, check, execute, log, 
     if (!fixed.passed) return abandon('failed', fixed.reason, { diagnosis });
     const changed = workspace.changed();
     const question = reviewQuestion(project, diagnosis.test, changed);
-    for (let asks = 0; ; asks++) {
-      const { decision } = parseAnswer(await ask(question));
-      if (decision === 'yes') break;
-      if (decision === 'no' || asks >= MAX_REVISIONS) return abandon('rejected', 'The checks passed, but you did not keep the fix.', { diagnosis });
-    }
+    if (!(await approveChanges(ask, question))) return abandon('rejected', 'The checks passed, but you did not keep the fix.', { diagnosis });
     return finish('fixed', 'Fix approved. It is not committed yet.', { changed, diagnosis, undo: workspace.restore });
   } catch (problem) {
     return abandon('failed', problem.message);

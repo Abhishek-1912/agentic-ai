@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createAI } from '../../shared/ai.js';
 import { createLogger } from '../../shared/log.js';
 import { format } from './format.js';
-import { interruptFromPrompt } from './approval.js';
+import { askTerminal as ask } from '../../shared/approval.js';
 import { createMockModel } from './mock.js';
 import { runScaffold } from './run.js';
 import { verify } from './verify.js';
@@ -19,21 +18,6 @@ const USAGE = `Usage: npm run agent:scaffold -- "<ticket>" [options]
   --project <dir>     project with backend/ and frontend/   (default: sample-app)
   --provider <name>   mock | groq | anthropic               (default: AI_PROVIDER or mock)
   --keep              keep the files written in mock mode`;
-
-async function ask(question) {
-  if (!process.stdin.isTTY) {
-    console.log(`${question}\n(no interactive terminal: treated as "no")`);
-    return undefined;
-  }
-  const lines = createInterface({ input: process.stdin, output: process.stdout });
-  // Ctrl+C while a question is open must reach the same handler as everywhere else.
-  lines.on('SIGINT', () => interruptFromPrompt());
-  try {
-    return await lines.question(`\n${question}`);
-  } finally {
-    lines.close();
-  }
-}
 
 async function main() {
   const { values, positionals } = parseArgs({

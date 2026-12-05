@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createAI } from '../../shared/ai.js';
+import { askTerminal } from '../../shared/approval.js';
 import { runAgent } from './agent.js';
 import { createLogger } from './logger.js';
 import { createMockModel } from './mock.js';
@@ -53,7 +54,7 @@ async function main() {
       mockModel: mock ? createMockModel(target) : undefined,
       onWait: ({ status, seconds }) => log('note', { text: `API returned ${status}; waiting ${seconds}s (rate limit).` }),
     });
-    const result = await runAgent({ ai, project, target, log, maxIterations });
+    const result = await runAgent({ ai, project, target, log, maxIterations, ask: askTerminal });
     if (result.rejectedAttempt) {
       writeFileSync(`${log.base}.rejected.txt`, result.rejectedAttempt);
       console.log(`  last failing attempt saved to ${log.base}.rejected.txt (removed from the project)`);

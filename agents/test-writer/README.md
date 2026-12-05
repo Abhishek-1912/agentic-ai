@@ -1,6 +1,6 @@
 # Agent #1: test writer
 
-Give it a Java class or a React component. It reads the code, writes tests, **runs them**, reads the failures and fixes the tests until they pass or it hits a limit.
+Give it a Java class or a React component. It reads the code, writes tests, **runs them**, reads the failures and fixes the tests until they pass or it hits a limit. It then shows you the test file and keeps it only if you answer `y` (without an interactive terminal the answer is "no"). The live runs below were made before this step existed.
 
 ```bash
 npm run agent:test-writer -- PricingService

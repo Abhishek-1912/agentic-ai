@@ -1,6 +1,6 @@
 # Agent #2: feature scaffolder
 
-Give it a short ticket. It plans which files to create and edit, waits for your approval, writes them one at a time following your project's patterns, then runs every check and fixes what fails.
+Give it a short ticket. It plans which files to create and edit, waits for your approval, writes them one at a time following your project's patterns, runs every check and fixes what fails. At the end it shows the changes and keeps them only if you approve.
 
 ```bash
 npm run agent:scaffold -- "Add product categories. A category has a unique name."
@@ -25,9 +25,9 @@ The project must have no uncommitted changes. The agent never commits: review wi
 ## How it works
 
 ```
-ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. FIX ─▶ report
-          read-only   you           one file      fixed        max 12 turns,
-                                    at a time     commands     else roll back
+ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. FIX ─▶ 6. APPROVE ─▶ report
+          read-only   you           one file      fixed        max 12 turns  you review;
+                                    at a time     commands     else roll back "n" undoes
 ```
 
 | File | Role |
@@ -50,6 +50,7 @@ ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. 
 - An existing test file cannot end up with fewer tests or assertions, or with skipped tests.
 - Blocks code that runs processes, touches files, reads environment variables or opens connections, including H2's SQL equivalents.
 - Needing another file during the fix loop means asking you.
+- A green build is still undone unless you approve the changes.
 - A failed run, Ctrl+C, `kill` or closing the terminal puts the project back.
 
 **Limit:** building and testing runs generated code. These checks are a safety net, not a sandbox. Counting tests and assertions stops obvious weakening, not a subtly wrong assertion, so review the diff.

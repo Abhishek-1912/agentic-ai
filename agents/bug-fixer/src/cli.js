@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createAI } from '../../shared/ai.js';
-import { interruptFromPrompt } from '../../shared/approval.js';
+import { askTerminal as ask } from '../../shared/approval.js';
 import { runCommand } from '../../shared/exec.js';
 import { createLogger } from '../../shared/log.js';
 import { verify } from '../../shared/verify.js';
@@ -18,21 +17,6 @@ const USAGE = `Usage: npm run agent:fix -- --error <file with the error> [option
   --project <dir>     project with backend/ and frontend/   (default: sample-app)
   --provider <name>   mock | groq | anthropic               (default: AI_PROVIDER or mock)
   --keep              keep the changes made in mock mode`;
-
-async function ask(question) {
-  if (!process.stdin.isTTY) {
-    console.log(`${question}\n(no interactive terminal: treated as "no")`);
-    return undefined;
-  }
-  const lines = createInterface({ input: process.stdin, output: process.stdout });
-  // Ctrl+C while a question is open must reach the same handler as everywhere else.
-  lines.on('SIGINT', () => interruptFromPrompt());
-  try {
-    return await lines.question(`\n${question}`);
-  } finally {
-    lines.close();
-  }
-}
 
 function readError(file) {
   if (!file || path.basename(file).startsWith('.env')) return '';
