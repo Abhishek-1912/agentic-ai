@@ -7,7 +7,7 @@ AI agents that take daily chores off a Java + React developer, built one at a ti
 | 1 | [Test writer](agents/test-writer/README.md) | Writes JUnit / Vitest tests, runs them, fixes them until green | ✅ |
 | 2 | [Feature scaffolder](agents/scaffolder/README.md) | Ticket → Spring layers + Flyway migration + React page, following project patterns | ✅ |
 | 3 | [Bug fixer](agents/bug-fixer/README.md) | Stack trace → cause, failing test, fix | ✅ |
-| 4 | [API contract sync](agents/api-sync/README.md) | Backend DTO changes → TypeScript types and calls, flags breaking changes | built; live run pending |
+| 4 | [API contract sync](agents/api-sync/README.md) | Backend DTO changes → TypeScript types and calls, flags breaking changes | built; one live run synced |
 | 5 | Build/CI fixer | Reads a failing build and repairs it | planned |
 | 6 | Upgrade agent | Spring Boot / Java / React upgrades | planned |
 

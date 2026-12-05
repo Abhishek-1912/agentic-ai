@@ -93,7 +93,15 @@ Leave out `--provider mock` to use the model in your `.env`. The second practice
 
 ## Results
 
-Both practice changes pass end to end with the scripted mock model and the real frontend commands. No live model run yet.
+Both practice changes pass end to end with the scripted mock model and the real frontend commands.
+
+Live run with Groq (`openai/gpt-oss-120b`), one attempt, [log](examples/rename-field/groq-run.log):
+
+| Practice change | Result | Model turns | Tokens in / out |
+|---|---|---|---|
+| rename `stock` to `quantity` | synced; both approvals given | 2 | 2155 / 427 |
+
+The code updated `types.ts`, the type check found the one broken line, and the model changed it to `quantity`, not to the `inStock` that the compiler suggested. This is a single run of an easy change. The URL change has not been tried with a live model.
 
 The first real run of the URL change failed: the model was told which URL had gone but not the new one. Fixed, with a test.
 
