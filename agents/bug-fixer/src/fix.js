@@ -2,7 +2,7 @@
 import { createChat, toolResult } from '../../shared/chat.js';
 import { clip } from '../../shared/exec.js';
 import { readTools, schema, text } from '../../shared/read-tools.js';
-import { charBudget, showFiles, trimError } from './context.js';
+import { charBudget, showFiles, trimError } from '../../shared/context.js';
 
 const tools = (reading) => [
   ...reading.definitions,
