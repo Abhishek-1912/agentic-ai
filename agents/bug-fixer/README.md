@@ -1,0 +1,83 @@
+# Agent #3: bug fixer
+
+Give it an error. It finds the cause, writes a test that fails because of the bug, asks you, then fixes the code until that test and every other check passes.
+
+```bash
+npm run agent:fix -- --error bug.txt
+```
+
+| Option | Meaning |
+|---|---|
+| `--error <file>` | text file with a stack trace, failing test output or browser error |
+| `--project <dir>` | project with `backend/` and `frontend/`; default `sample-app` |
+| `--provider <name>` | `mock`, `groq` or `anthropic` |
+| `--keep` | keep the changes made in mock mode |
+
+The project must have no uncommitted changes. The agent never commits: review with `git diff`.
+
+## Try it on a practice bug
+
+`main` has no known version of these bugs; the patches in `examples/` put them in on purpose. Use a throwaway branch.
+
+```bash
+git checkout -b practice/java-bug
+```
+
+```bash
+git apply agents/bug-fixer/examples/java-null-category/bug.patch
+```
+
+```bash
+git commit -am "Practice bug"
+```
+
+```bash
+npm run agent:fix -- --error agents/bug-fixer/examples/java-null-category/error.txt --provider mock
+```
+
+Leave out `--provider mock` to use the model in your `.env`. The React bug is in `examples/react-null-category`.
+
+## How it works
+
+```
+error ─▶ 1. DIAGNOSE ─▶ 2. REPRODUCE ─▶ 3. APPROVE ─▶ 4. FIX ─▶ report
+          read-only       new test,        you          max 8 turns,
+                          must fail                     else restore
+```
+
+| File | Role |
+|---|---|
+| `src/trace.js` | picks the exception and project lines out of the error, without a model |
+| `src/diagnose.js` | reads only; submits cause, files and the new test's path |
+| `src/reproduce.js` | writes one test and judges whether it really shows the bug |
+| `src/fix.js` | changes the source until everything passes |
+| `src/run.js` | the pipeline, approval and rollback |
+
+## Rules enforced in code
+
+- A test counts only if it compiles, runs, fails and mentions the exception from the error.
+- No source file is written before you answer `y`.
+- The new test is frozen after approval. Existing tests cannot be written at all.
+- Only the diagnosed source files can change; another one needs your permission.
+- No changes to migrations, `pom.xml`, `package.json` or config.
+- Rejected, failed or interrupted runs restore the project.
+
+## Limits
+
+- The new test runs generated code **before** you approve. The content filters are a safety net, not a sandbox.
+- A passing test shows this error is gone, not that the fix is the best one. Read the diff.
+- One bug per run. It fixes existing files only.
+
+## Design choices (interview talking points)
+
+| Choice | Talking point |
+|---|---|
+| Reproduce before fixing | "The agent has to prove the bug with a failing test before it may touch the source." |
+| Frozen test | "It can't make the test pass by editing the test." |
+| Check the reason for failure | "A compile error also fails a test, so I check it fails for the same reason as the report." |
+| Parse the trace in code | "Finding file and line needs no AI, so I don't spend tokens on it." |
+| Approval after proof | "I ask the human to judge a proven bug, not a guess." |
+
+## Results
+
+Both practice bugs pass end to end with the scripted mock model, which only shows the pipeline works. No live model run yet.
