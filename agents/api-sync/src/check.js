@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cleanOutput, clip, runCommand } from '../../shared/exec.js';
-import { checkCommands } from '../../shared/verify.js';
+import { buildInto, checkCommands } from '../../shared/verify.js';
 import { clientCalls, unjudged, unmatched } from './urls.js';
 
 export const CLIENT = 'frontend/src/api/client.ts';
@@ -20,19 +20,13 @@ function urlCheck(project, endpoints, unread) {
   return { stale: unmatched(calls, endpoints, unread), covered };
 }
 
-/** A build can be configured to write into the backend, so it writes to a throwaway folder here. */
-function elsewhere({ stage, command, details }, out) {
-  if (stage !== 'frontend build') return { stage, command, details };
-  return { stage, details, command: { ...command, args: [...command.args, '--outDir', out, '--emptyOutDir'] } };
-}
-
 /** `endpoints: null` runs the commands only, for the check before anything is changed. */
 export async function checkFrontend({ project, endpoints, unread = [], execute = runCommand }) {
   const out = mkdtempSync(path.join(tmpdir(), 'apisync-build-'));
   const commands = checkCommands(project)
     .filter((c) => ORDER.includes(c.stage))
     .sort((a, b) => ORDER.indexOf(a.stage) - ORDER.indexOf(b.stage))
-    .map((c) => elsewhere(c, out));
+    .map((c) => buildInto(c, out));
   const failures = [];
   const files = new Set();
   try {

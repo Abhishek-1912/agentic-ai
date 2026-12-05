@@ -1,18 +1,12 @@
 // What this agent may write, on top of the shared write-with-undo.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { addedEscapes } from '../../shared/escapes.js';
 import { existsExactly, isProtected, isTestFile, resolveInside } from '../../shared/paths.js';
 import { createWorkspace } from '../../shared/workspace.js';
 
 export const TYPES = 'frontend/src/types.ts';
 const MAX_FILES = 8;
-
-/** Ways of silencing the compiler instead of fixing what it found. */
-const ESCAPES = [
-  [/@ts-(ignore|expect-error|nocheck)/g, 'a @ts- comment'],
-  [/\bas\s+(?:unknown\s+as\b|never\b)/g, 'a forced cast ("as unknown as" or "as never")'],
-  [/:\s*any\b|\bas\s+any\b|<\s*any\b|\bany\s*\[\]|[,|&]\s*any\s*(?=[>,|&)\]])/g, 'the type "any"'],
-];
 
 function validate(project, file) {
   if (typeof file !== 'string' || !/^frontend\/src\/.+\.tsx?$/.test(file) || file.includes('..')) return ['Only existing .ts or .tsx files under frontend/src can be changed.'];
@@ -34,9 +28,8 @@ export function workspaceFor(project, files) {
     write(file, content) {
       if (workspace.entries().some((e) => e.path === file) && typeof content === 'string') {
         if (!before.has(file)) before.set(file, readFileSync(path.join(project, file), 'utf8'));
-        const count = (text, pattern) => text.match(pattern)?.length ?? 0;
-        const added = ESCAPES.filter(([pattern]) => count(content, pattern) > count(before.get(file), pattern));
-        if (added.length) return added.map(([, what]) => `Do not add ${what}. Fix the code so the types are right.`);
+        const added = addedEscapes(before.get(file), content);
+        if (added.length) return added.map((what) => `Do not add ${what}. Fix the code so the types are right.`);
       }
       return write(file, content);
     },
