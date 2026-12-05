@@ -75,13 +75,18 @@ export function createWorkspace(project, plan, { isTestFile, maxFiles, validateE
       return [];
     },
 
-    addFile(entry) {
+    /** Why this extra file could not be added; empty if it could. Adds nothing. */
+    check(entry) {
       if (approved.has(entry?.path)) return [];
       const clash = [...approved.keys()].find((file) => file.toLowerCase() === String(entry?.path).toLowerCase());
       if (clash) return [`${entry.path} differs from the planned ${clash} only in letter case.`];
       if (approved.size >= maxFiles) return [`A run can change at most ${maxFiles} files.`];
-      const problems = validateExtra(project, entry);
-      if (problems.length === 0) approved.set(entry.path, entry);
+      return validateExtra(project, entry);
+    },
+
+    addFile(entry) {
+      const problems = this.check(entry);
+      if (problems.length === 0) approved.set(entry.path, approved.get(entry.path) ?? entry);
       return problems;
     },
 
