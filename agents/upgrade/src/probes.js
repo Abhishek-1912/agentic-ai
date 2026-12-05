@@ -37,13 +37,34 @@ export async function askApp(base, probes, fetchFn = fetch) {
   return answers;
 }
 
-/** Moments differ between two runs; the way they are written should not. Only the digits are blanked. */
+const isTime = (value) => typeof value === 'string' && TIME.test(value);
+/** How a moment is written: the digits blanked, and no fraction because its length varies. */
+const writing = (time) => time.replace(/\.\d+/, '').replace(/\d/g, '0');
+
+/** Moments differ between two runs, so they are not compared. */
 const steady = (value) => {
-  if (typeof value === 'string') return TIME.test(value) ? value.replace(/\.\d+/, '').replace(/\d/g, '0') : value; // the length of a fraction varies
+  if (typeof value === 'string') return isTime(value) ? '<time>' : value;
   if (Array.isArray(value)) return value.map(steady);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, steady(v)]));
   return value;
 };
+
+function rewritten(old, now) {
+  if (isTime(old) && isTime(now)) return writing(old) === writing(now) ? null : `${old} → ${now}`;
+  if (!old || !now || typeof old !== 'object' || typeof now !== 'object') return null;
+  for (const key of Object.keys(old)) {
+    const found = rewritten(old[key], now[key]);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Not counted as a difference, but the user should know. One line per request. */
+export const timeFormats = (before, after) =>
+  before.flatMap((old, i) => {
+    const found = rewritten(old.body, after[i]?.body);
+    return found ? [`${old.name}: ${found}`] : [];
+  });
 
 const shown = (answer) => (answer ? `${answer.status} ${clip(JSON.stringify(answer.body), 300)}` : 'no answer');
 

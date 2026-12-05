@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AppError, recordAnswers, startApp } from '../src/app.js';
-import { askApp, compare, readProbes } from '../src/probes.js';
+import { askApp, compare, readProbes, timeFormats } from '../src/probes.js';
 import { fakeProject, put } from './helpers.js';
 
 const probe = { name: 'one', method: 'GET', path: '/a' };
@@ -23,11 +23,14 @@ test('aTimeThatChangesItsFormatIsADifference', () => {
   assert.equal(compare([answer(200, { timestamp: '2026-12-05T10:00:00Z' })], [answer(200, { timestamp: 1765000000 })]).length, 1);
 });
 
-test('aDateWrittenInAnotherWayIsADifference', () => {
-  const at = (createdAt) => [answer(200, { createdAt })];
-  assert.deepEqual(compare(at('2026-12-05T10:00:00Z'), at('2026-12-05T10:00:07.25Z')), []);
-  for (const other of ['2026-12-05T10:00:00+00:00', '2026-12-05T10:00:00', '2026-12-05T10:00Z']) {
-    assert.equal(compare(at('2026-12-05T10:00:00Z'), at(other)).length, 1, other);
+test('aDateWrittenInAnotherWayIsReportedButNotCounted', () => {
+  const at = (timestamp) => [answer(400, { nested: [{ timestamp }] })];
+  assert.deepEqual(timeFormats(at('2026-12-05T10:00:00Z'), at('2026-12-05T10:00:07.25Z')), []);
+  for (const other of ['2026-12-05T10:00:00+00:00', '2026-12-05T10:00:00']) {
+    assert.deepEqual(compare(at('2026-12-05T10:00:00Z'), at(other)), [], other);
+    const [line, ...more] = timeFormats(at('2026-12-05T10:00:00Z'), at(other));
+    assert.deepEqual(more, []);
+    assert.ok(line.startsWith('one:') && line.includes(other), line);
   }
 });
 

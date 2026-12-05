@@ -66,7 +66,7 @@ npm run agent:upgrade -- --report-only   # list the changes it would make, chang
 3. **Plan and approve.** Show which rules apply to this project. `y` continues.
 4. **Apply the rules (code).**
 5. **Test and repair (model, at most 10 turns, only if tests fail).** It gets the errors and the notes that match them.
-6. **Compare (code).** Start the new app, send the same requests, compare status codes and JSON. Key order and timestamps are ignored. A difference goes back to the model within the same turn limit; one that remains is a failed run.
+6. **Compare (code).** Start the new app, send the same requests, compare status codes and JSON. Key order and timestamps are ignored, but a change in how a timestamp is written is reported to the user. A difference goes back to the model within the same turn limit; one that remains is a failed run.
 7. **Verify (code).** All backend and frontend checks.
 8. **Review.** Show the diff and the comparison result. `y` keeps it; anything else restores the files.
 

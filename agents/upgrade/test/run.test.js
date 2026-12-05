@@ -178,6 +178,10 @@ test('theComparisonOnlyRunsWhenTheTestsPass', async () => {
   const assess = (parts) => assessUpgrade({ probes: [{}], before: OLD, test: async () => GREEN, record: async () => OLD, ...parts });
   assert.equal((await assess({ test: async () => RED, record: async () => assert.fail('started') })).summary, RED.summary);
   assert.equal((await assess({})).passed, true);
+  const at = (timestamp) => [{ name: 'one', status: 200, body: { timestamp } }];
+  const reworded = await assess({ before: at('2026-12-05T10:00:00+00:00'), record: async () => at('2026-12-05T10:00:00Z') });
+  assert.equal(reworded.passed, true);
+  assert.match(reworded.summary, /dates are written differently[\s\S]*\+00:00[\s\S]*Z/);
   const differs = await assess({ record: async () => NEW });
   assert.match(differs.summary, /^The tests pass, but the app answers differently:/);
   await assert.rejects(assess({ record: async () => { throw new TypeError('bug'); } }), /bug/);

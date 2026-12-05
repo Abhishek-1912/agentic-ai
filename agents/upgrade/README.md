@@ -91,7 +91,7 @@ Leave out `--provider mock` to use the model in your `.env`.
 ## Limits
 
 - One upgrade only: Spring Boot 3.5 to 4.0, on a project shaped like the sample app.
-- The comparison sees only what the probes ask. It cannot prove two apps are the same. In dates and times it compares how they are written, not their value.
+- The comparison sees only what the probes ask. It cannot prove two apps are the same. Dates and times are not compared; a change in how they are written is reported for you to judge.
 - The rules come from one trial on one small app. A real project would need more rules.
 - Running the checks and the app runs generated code. The filters are a safety net, not a sandbox.
 
