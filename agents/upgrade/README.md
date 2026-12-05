@@ -113,4 +113,8 @@ Run on temporary copies of the sample app with real Maven, Java and frontend com
 | the sample app | upgraded by the rules, 10 of 10 requests answered as before, no model call |
 | the `@MockBean` practice case | upgraded after the **scripted** mock model rewrote the test, [log](examples/mock-bean/mock-run.log) |
 
+Both runs report one change that is not counted as a difference: the date on Spring's default error page was written `…+00:00` before and is written `…Z` after. Review requests show it so you can decide.
+
+A separate review found that the end of a failed app's log was cut off, that a test stayed editable after it compiled again, and that a web setting could publish the configuration file; all fixed, with tests. It also showed that a change in how dates are written was hidden, which is how the error-page change above was found.
+
 It has not been tried with a live model yet. The upgraded sample app is not committed to this repository.

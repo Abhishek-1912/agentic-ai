@@ -36,11 +36,15 @@ New libraries will be downloaded by Maven.
 
 ── testing the upgraded project and comparing its answers ──
   ✅ The backend tests pass and all 10 requests were answered as before.
+      Not counted as a difference, but dates are written differently:
+        category body that is not JSON: 2026-12-05T12:29:39.596+00:00 → 2026-12-05T12:29:53.942Z
   ✅ run_checks
 
 ── running every backend and frontend check ──
 
 ■ UPGRADED: Spring Boot 4.0.10. The backend tests pass and all 10 requests were answered as before.
+Not counted as a difference, but dates are written differently:
+  category body that is not JSON: 2026-12-05T12:29:39.596+00:00 → 2026-12-05T12:29:53.942Z
 Nothing is committed: commit it yourself.
   changed:
     backend/pom.xml
