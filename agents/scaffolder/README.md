@@ -37,6 +37,7 @@ ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. 
 | `src/plan-rules.js` | what a plan may touch |
 | `src/workspace.js` | the only way to write; rules and undo |
 | `src/builder.js` | one file per fresh, small conversation |
+| `src/class-map.js` | lists the project's Java classes for each Java file |
 | `src/verify.js` | `mvn test`, Vitest, type check, build |
 | `src/fixer.js` | the fix loop |
 
@@ -59,10 +60,20 @@ ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. 
 |---|---|
 | Plan, then build | "For changes across many files a human approves the plan first, and the plan then limits what the agent can touch." |
 | One conversation per file | "Each request holds only what that file needs, so it fits small token limits and doesn't drift." |
+| A class list in every Java request | "Small context made the model guess a package name. A compact list of real classes and constructors fixed the cause without sending whole files." |
 | A single write path | "Rules and rollback live in one object, so no step can skip them." |
 | Baseline check first | "If the build is already broken I stop, so the agent never 'fixes' unrelated code." |
 | Tests it cannot weaken | "Agents will happily delete a failing test. Mine can't." |
 | Success decided by the build | "Done means four real commands pass, not that the model says so." |
+
+## Live runs so far (Groq free tier, "product categories" ticket)
+
+| Run | Result |
+|---|---|
+| Two builds | stopped by the daily token limit at files 3 and 5; project restored |
+| Third build | all 18 files written (about 63k tokens), backend did not compile after 12 fix turns; project restored |
+
+The third run invented a package (`com.example.shop.exception`) and misused a record it had never been shown. The class list was added because of that. It has not yet been tried with a live model, and no live build has passed yet.
 
 ## Tests
 

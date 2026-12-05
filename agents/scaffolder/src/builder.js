@@ -7,6 +7,7 @@ import { estimateTokens } from '../../shared/history.js';
 import { resolveInside } from '../../shared/paths.js';
 import { schema, text } from '../../shared/read-tools.js';
 import { createChat, toolResult } from './chat.js';
+import { classMap } from './class-map.js';
 
 const ATTEMPTS = 3;
 const EXAMPLE_SIZES = [4000, 2000];
@@ -17,6 +18,7 @@ const SYSTEM = `You write ONE file of an approved plan in a Spring Boot 3 (Java 
 - Call write_file once with the complete file.
 - When editing, keep all existing behaviour and change only what the ticket needs.
 - Copy the style of the example files: packages, naming, records for DTOs, constructor injection, exception types.
+- Import project classes only by the full names listed under "Project classes", or from files the plan creates. Never invent a class or package.
 - Use only libraries the project already has. The frontend has no router. TypeScript is strict and rejects unused imports and variables.
 - In existing tests, only adapt to new signatures; never remove or weaken a test.
 - The database is H2 and existing data must stay valid.`;
@@ -31,10 +33,12 @@ function fileBlock(project, file, max = Infinity) {
   return `--- ${file}\n${clip(readFileSync(full, 'utf8'), max)}`;
 }
 
-function request(project, ticket, plan, entry, reads, size) {
+function request(project, ticket, plan, entry, reads, size, namesOnly) {
+  const classes = entry.path.endsWith('.java') && classMap(project, { exclude: entry.path, namesOnly });
   return [
     `Ticket:\n${ticket}`,
     `Approved plan: ${plan.summary}\n${planList(plan.files)}`,
+    classes && `Project classes that exist now (full name: how it is declared and constructed):\n${classes}`,
     reads.length > 0 && `Example and related files:\n${reads.map((r) => fileBlock(project, r, size)).join('\n')}`,
     entry.action === 'edit' && `Current content of the file to edit:\n${fileBlock(project, entry.path)}`,
     `Now ${entry.action} this file: ${entry.path}\nPurpose: ${entry.purpose}`,
@@ -45,9 +49,9 @@ export async function buildFiles({ ai, project, ticket, plan, workspace, log, us
   for (const [index, entry] of plan.files.entries()) {
     log('step', { text: `file ${index + 1}/${plan.files.length}: ${entry.action} ${entry.path}` });
     const reads = (entry.reads ?? []).filter((r) => r !== entry.path);
-    // From the fullest request to the smallest: long examples, short examples, then fewer of them.
-    const variants = [...EXAMPLE_SIZES.map((size) => [reads, size]), ...reads.map((_, i) => [reads.slice(0, reads.length - 1 - i), EXAMPLE_SIZES.at(-1)])];
-    const build = ([some, size]) => [{ role: 'user', content: request(project, ticket, plan, entry, some, size) }];
+    // From the fullest request to the smallest: long examples, short examples, fewer of them, then class names only.
+    const variants = [...EXAMPLE_SIZES.map((size) => [reads, size]), ...reads.map((_, i) => [reads.slice(0, reads.length - 1 - i), EXAMPLE_SIZES.at(-1)]), [[], EXAMPLE_SIZES.at(-1), true]];
+    const build = ([some, size, namesOnly]) => [{ role: 'user', content: request(project, ticket, plan, entry, some, size, namesOnly) }];
     let variant = 0;
     while (variant < variants.length - 1 && estimateTokens(build(variants[variant])) > ai.maxInputTokens) variant++;
     let messages = build(variants[variant]);
