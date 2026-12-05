@@ -1,0 +1,7 @@
+{
+  "ProductResponse": "Product",
+  "ReviewResponse": "Review",
+  "ReviewRequest": "NewReview",
+  "PriceQuote": "PriceQuote",
+  "CategoryResponse": "Category"
+}
