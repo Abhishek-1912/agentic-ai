@@ -9,7 +9,7 @@ AI agents that take daily chores off a Java + React developer, built one at a ti
 | 3 | [Bug fixer](agents/bug-fixer/README.md) | Stack trace → cause, failing test, fix | ✅ |
 | 4 | [API contract sync](agents/api-sync/README.md) | Backend DTO changes → TypeScript types and calls, flags breaking changes | ✅ |
 | 5 | [Build/CI fixer](agents/ci-fixer/README.md) | Reads a failing build and repairs it | ✅ |
-| 6 | Upgrade agent | Spring Boot / Java / React upgrades | planned |
+| 6 | [Upgrade agent](agents/upgrade/README.md) | Spring Boot 3.5 → 4.0, checked against the old app's answers | ✅ |
 
 Related: [pr-review-agent](https://github.com/Abhishek-1912/pr-review-agent), a GitHub Action that reviews pull requests.
 

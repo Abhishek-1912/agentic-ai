@@ -1,0 +1,12 @@
+[
+  {"name":"list products","method":"GET","path":"/api/products"},
+  {"name":"one product","method":"GET","path":"/api/products/1"},
+  {"name":"unknown product","method":"GET","path":"/api/products/999"},
+  {"name":"price quote","method":"GET","path":"/api/products/1/quote?quantity=3"},
+  {"name":"reviews","method":"GET","path":"/api/products/1/reviews"},
+  {"name":"add a category","method":"POST","path":"/api/categories","body":{"name":"Probe"}},
+  {"name":"category with an empty name","method":"POST","path":"/api/categories","body":{"name":""}},
+  {"name":"category body that is not JSON","method":"POST","path":"/api/categories","body":"not json"},
+  {"name":"review with nothing in it","method":"POST","path":"/api/products/1/reviews","body":{}},
+  {"name":"database console","method":"GET","path":"/h2-console/"}
+]

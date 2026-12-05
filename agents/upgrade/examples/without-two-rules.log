@@ -1,0 +1,7 @@
+The tests pass, but the app answers differently:
+review with nothing in it
+    before: 400 {"status":400,"message":"Validation failed","fieldErrors":{"author":"must not be blank","rating":"must be greater than or equal to 1"},"timestamp":"<time>"}
+    after:  400 {"timestamp":"<time>","status":400,"error":"Bad Request","path":"/api/products/1/reviews"}
+database console
+    before: 200 null
+    after:  404 {"timestamp":"<time>","status":404,"error":"Not Found","path":"/h2-console/"}

@@ -10,7 +10,8 @@
     "agent:scaffold": "node --env-file-if-exists=.env agents/scaffolder/src/cli.js",
     "agent:fix": "node --env-file-if-exists=.env agents/bug-fixer/src/cli.js",
     "agent:sync": "node --env-file-if-exists=.env agents/api-sync/src/cli.js",
-    "agent:ci": "node --env-file-if-exists=.env agents/ci-fixer/src/cli.js"
+    "agent:ci": "node --env-file-if-exists=.env agents/ci-fixer/src/cli.js",
+    "agent:upgrade": "node --env-file-if-exists=.env agents/upgrade/src/cli.js"
   },
   "engines": {
     "node": ">=22"
