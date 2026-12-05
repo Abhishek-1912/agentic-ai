@@ -96,7 +96,7 @@ No live run has reached a finished fix yet.
 
 | Run | What happened |
 |---|---|
-| 1 | Correct cause. The first test did not compile; the second reproduced the bug and reached the approval question. A line of code typed there was taken as a comment, and all 3 new attempts failed to compile. Project restored. 17.4k tokens in, 3.6k out. [Log](examples/java-null-category/groq-run-1.log) |
+| 1 | Correct cause. The first test did not compile; the second reproduced the bug and reached the approval question. A line of code typed there was taken as a comment, and all 3 new attempts failed to compile. Project restored. 17.4k tokens in, 3.6k out. [Log](examples/java-groq-run-1.log) |
 | 2 | Stopped at the first request: Groq's daily token limit was used up. |
 
 What run 1 showed, now fixed with tests but **not yet re-run live**:
