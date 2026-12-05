@@ -66,14 +66,39 @@ ticket ─▶ 1. PLAN ─▶ 2. APPROVE ─▶ 3. BUILD ─▶ 4. VERIFY ⇄ 5. 
 | Tests it cannot weaken | "Agents will happily delete a failing test. Mine can't." |
 | Success decided by the build | "Done means four real commands pass, not that the model says so." |
 
-## Live runs so far (Groq free tier, "product categories" ticket)
+## Live runs (Groq free tier, "product categories" ticket)
 
 | Run | Result |
 |---|---|
-| Two builds | stopped by the daily token limit at files 3 and 5; project restored |
-| Third build | all 18 files written (about 63k tokens), backend did not compile after 12 fix turns; project restored |
+| 1 and 2 | stopped by the daily token limit at files 3 and 5; project restored |
+| 3 | all 18 files written (about 63k tokens), backend did not compile after 12 fix turns; project restored |
+| 4, with the class list | **passed**: 18 files, one type error fixed in 3 turns, 36.4k tokens in and 8.0k out ([log](examples/categories-groq.log)) |
 
-The third run invented a package (`com.example.shop.exception`) and misused a record it had never been shown. The class list was added because of that. It has not yet been tried with a live model, and no live build has passed yet.
+Run 3 invented a package (`com.example.shop.exception`) and misused a record it had never been shown. The class list was added because of that.
+
+The plan used in these runs came from a live planning run and was then edited by hand: three new test files removed, `ProductRequest` and `ProductServiceTest` added. The agent now refuses new test files itself.
+
+## What the green build missed
+
+Found by calling the running app after run 4. The generated code is committed as the agent wrote it.
+
+| Gap | Effect |
+|---|---|
+| `CategoryController` has no `@Valid` | an empty name is saved; a missing name gives a 500 error |
+| Duplicate check is case-sensitive | "Audio" and "audio" can both exist |
+| `CategoryPage` ignores load errors and uses `as any` | a failed request shows an empty list; one type check is bypassed |
+| No tests for the new category code | by design; that is the test writer's job |
+
+**Lesson:** passing checks only prove what the existing tests cover. Review the diff and try the feature.
+
+## Known gaps in the agent
+
+- A wildcard import such as `import java.io.*;` gets past the Java content filter.
+- A run stopped with Ctrl+C restores the project but does not save the half-written attempt.
+- A dangling symlink committed inside a writable folder would be followed when a file is created.
+- Without an interactive terminal it plans before answering "no".
+- Typing "yes please" counts as a change request.
+- A failed build starts again from the first file; there is no resume.
 
 ## Tests
 

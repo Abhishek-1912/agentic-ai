@@ -5,7 +5,7 @@ AI agents that take daily chores off a Java + React developer, built one at a ti
 | # | Agent | What it does | Status |
 |---|---|---|---|
 | 1 | [Test writer](agents/test-writer/README.md) | Writes JUnit / Vitest tests, runs them, fixes them until green | ✅ |
-| 2 | Feature scaffolder | Ticket → Spring layers + Flyway migration + React page, following project patterns | planned |
+| 2 | [Feature scaffolder](agents/scaffolder/README.md) | Ticket → Spring layers + Flyway migration + React page, following project patterns | ✅ |
 | 3 | Bug fixer | Stack trace → cause, fix and regression test | planned |
 | 4 | API contract sync | Backend DTO changes → TypeScript types and calls, flags breaking changes | planned |
 | 5 | Build/CI fixer | Reads a failing build and repairs it | planned |
@@ -16,7 +16,7 @@ Related: [pr-review-agent](https://github.com/Abhishek-1912/pr-review-agent), a 
 ## Layout
 
 ```
-sample-app/backend    Spring Boot 3, Java 17, H2, Flyway: products + reviews API
+sample-app/backend    Spring Boot 3, Java 17, H2, Flyway: products, reviews and categories API
 sample-app/frontend   React, TypeScript, Vite, Vitest + React Testing Library
 agents/shared         provider-independent AI layer (mock | groq | anthropic) with tool calling
 agents/<name>         one folder per agent, each with its own README and tests
