@@ -1,6 +1,6 @@
 # Agent #5: build/CI fixer (design)
 
-Date: 2026-12-05. Status: waiting for approval.
+Date: 2026-12-05. Status: approved.
 
 ## Why
 
@@ -62,7 +62,7 @@ npm run agent:ci -- --report-only      # explain the failure, change nothing
 | File | Rule |
 |---|---|
 | `backend/src/main`, `frontend/src` | existing files, and only after the first approval |
-| existing test files | only if the log points at them; they cannot lose tests or assertions or gain skips |
+| existing test files | only if a compiler error is in them (never for a failed assertion); they cannot lose tests or assertions or gain skips |
 | `backend/pom.xml` | only entries inside `<dependencies>`; no plugins, repositories or build settings; the user approves that diff **before** Maven runs it |
 | everything else | never |
 
