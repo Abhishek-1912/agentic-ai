@@ -80,7 +80,7 @@ The plan used in these runs came from a live planning run and was then edited by
 
 ## What the green build missed
 
-Found by calling the running app after run 4. The generated code is committed as the agent wrote it.
+Found by calling the running app after run 4. The agent's output is committed unedited; the first three gaps were then fixed in review, with tests, in a separate commit.
 
 | Gap | Effect |
 |---|---|

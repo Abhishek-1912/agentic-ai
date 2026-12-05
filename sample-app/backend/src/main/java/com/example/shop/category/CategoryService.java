@@ -27,10 +27,11 @@ public class CategoryService {
     /** Create a new category. */
     @Transactional
     public CategoryResponse create(CategoryRequest request) {
-        if (categoryRepository.existsByName(request.name())) {
+        String name = request.name().trim();
+        if (categoryRepository.existsByNameIgnoreCase(name)) {
             throw new BusinessRuleException("Category name must be unique");
         }
-        Category category = new Category(request.name());
+        Category category = new Category(name);
         Category saved = categoryRepository.save(category);
         return new CategoryResponse(saved.getId(), saved.getName());
     }

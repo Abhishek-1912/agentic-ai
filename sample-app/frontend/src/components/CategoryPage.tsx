@@ -14,7 +14,7 @@ export function CategoryPage() {
       setCategories(cats);
       setProducts(prods);
     } catch (e) {
-      console.error(e);
+      setError(e instanceof Error ? e.message : 'Could not load categories.');
     }
   };
 
@@ -37,11 +37,6 @@ export function CategoryPage() {
     }
   };
 
-  const getCategoryName = (categoryId: number | null | undefined) => {
-    const cat = categories.find((c) => c.id === categoryId);
-    return cat?.name ?? 'Uncategorized';
-  };
-
   return (
     <section>
       <h1>Categories</h1>
@@ -54,7 +49,7 @@ export function CategoryPage() {
         />
         <button type="submit">Add</button>
       </form>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert">{error}</p>}
       <ul>
         {categories.map((c) => (
           <li key={c.id}>{c.name}</li>
@@ -64,7 +59,7 @@ export function CategoryPage() {
       <ul>
         {products.map((p) => (
           <li key={p.id}>
-            {p.name} – {getCategoryName((p as any).category?.id ?? null)}
+            {p.name} – {p.category?.name ?? 'Uncategorized'}
           </li>
         ))}
       </ul>
