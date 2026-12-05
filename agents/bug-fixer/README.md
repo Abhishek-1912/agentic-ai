@@ -92,16 +92,20 @@ Both practice bugs pass end to end with the scripted mock model, which only show
 
 ### Live runs with Groq (`openai/gpt-oss-120b`, free tier), Java practice bug
 
-No live run has reached a finished fix yet.
+**Run 4 below fixed the bug end to end.** Only the Java practice bug has been run live; the React one has only passed with the mock model.
 
 | Run | What happened |
 |---|---|
 | 1 | Correct cause. The first test did not compile; the second reproduced the bug and reached the approval question. A line of code typed there was taken as a comment, and all 3 new attempts failed to compile. Project restored. 17.4k tokens in, 3.6k out. [Log](examples/java-groq-run-1.log) |
 | 2 | Stopped at the first request: Groq's daily token limit was used up. |
+| 3 | After the fixes below. Five more tries stopped at the daily limit; the project was left unchanged or restored. |
+| 4 | **Fixed.** The test compiled and reproduced the bug on the first attempt; the fix passed backend tests, frontend tests, type check and build, and was approved after reading the diff. 16.2k tokens in, 2.3k out. [Log](examples/java-groq-fixed.log) |
 
-What run 1 showed, now fixed with tests but **not yet re-run live**:
+What run 1 showed, fixed with tests before run 4 (run 4 never needed the comment path, so that fix is tested only offline):
 
 | Problem | Fix |
 |---|---|
 | The test writer guessed `getName()` on a record and missed an import, because it only saw the files being fixed | It now gets a list of the project's classes with their declarations (shared with agent #2) |
 | A comment at the approval question reached only the diagnosis, and the accepted test was thrown away | The test writer now gets the comment and its earlier test, and the terminal says the answer was taken as a comment |
+
+The fix in run 4 was a null check in `ProductService.toResponse`. Weakness seen in review: the generated test sets the category to `null` by reflection, although a new product already has none and `setCategory` exists. One successful run does not show how often it succeeds.
