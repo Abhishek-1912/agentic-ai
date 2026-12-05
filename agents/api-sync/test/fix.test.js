@@ -101,3 +101,15 @@ test('aFileThatStartsFailingBecomesEditable', async () => {
   assert.equal((await go()).passed, true);
   assert.deepEqual(asked, []);
 });
+
+test('aMovedUrlTellsTheModelTheNewOne', async () => {
+  const moved = [
+    { kind: 'endpoint-removed', severity: 'breaking', text: 'GET /api/items was removed or changed' },
+    { kind: 'endpoint-added', severity: 'safe', text: 'GET /api/things was added' },
+    { kind: 'field-added', severity: 'safe', record: 'ItemResponse', text: 'ItemResponse.rank: added (int)' },
+  ];
+  const { go, requests } = setup();
+  await go({ changes: moved, maxTurns: 1 });
+  assert.match(requests[0].messages[0].content, /GET \/api\/things was added/);
+  assert.doesNotMatch(requests[0].messages[0].content, /rank/);
+});

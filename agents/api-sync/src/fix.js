@@ -19,6 +19,12 @@ Rewrite files with write_file (always the complete file), then call run_checks.
 - Never use "any" or @ts- comments. types.ts cannot be changed.
 - In tests, update fake data and expected URLs; keep every test and assertion. No new libraries.`;
 
+/** What the model needs: everything that is not safe, and, when a URL went away, the URLs that appeared. */
+function relevant(changes) {
+  const moved = changes.some((c) => c.kind === 'endpoint-removed');
+  return changes.filter((c) => c.severity !== 'safe' || (moved && c.kind === 'endpoint-added'));
+}
+
 const errorLines = (summary) => [...summary.matchAll(/^(?:frontend\/)?(src\/[^\s(]+)\((\d+),\d+\)/gm)].map(([, file, line]) => ({ file: `frontend/${file}`, line: Number(line) }));
 
 export async function fixSync({ ai, project, changes, first, workspace, check, approveFile, log, usage, maxTurns = 10 }) {
@@ -28,7 +34,7 @@ export async function fixSync({ ai, project, changes, first, workspace, check, a
   let latest = first;
   const editable = () => workspace.entries().map((e) => e.path).filter((file) => file !== TYPES);
   const opening = () => [
-    `API changes:\n${clip(changes.filter((c) => c.severity !== 'safe').map((c) => `- ${c.text}`).join('\n'), Math.min(2000, budget * 0.1))}`,
+    `API changes:\n${clip(relevant(changes).map((c) => `- ${c.text}`).join('\n'), Math.min(2000, budget * 0.1))}`,
     `Checks:\n${clip(latest.summary, Math.min(4000, budget * 0.13))}`,
     `Updated types (read only):\n${showFiles(project, [TYPES], budget * 0.12)}`,
     `Files you may change:\n${showFiles(project, editable(), budget * 0.35, errorLines(latest.summary), rewritten) || '(none yet; use request_file)'}`,
